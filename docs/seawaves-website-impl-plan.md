@@ -71,7 +71,7 @@
 
 **Owns:**
 - `package.json`
-- `next.config.ts`, `tsconfig.json`, `tailwind.config.ts`, `postcss.config.*`, `.eslintrc*`
+- `next.config.ts`, `tsconfig.json`, `postcss.config.mjs`, `eslint.config.mjs` (Tailwind 4 takes its theme from the generated `app/tokens.css`, so there is no `tailwind.config.ts`)
 - `vitest.config.ts`, `playwright.config.ts`
 - `.env.example`, `.gitignore`
 - `app/layout.tsx`, `app/globals.css`, `app/not-found.tsx`
@@ -93,8 +93,8 @@
    - (d) Write a shared action vocabulary (e.g. "Enroll now", "Save", "Publish", "Close enrollment") in `docs/design-system.md`.
    - (e) `scripts/shots.ts` (`npm run shots -- <routes>`): a Playwright capture at 390 and 1280 widths, light theme, reduced motion, plus axe results, saved to `shots/` (git-ignored).
    - (f) Create the ui-craft project file `projects/seawaves.md`: stack, tokens path, personas (Parent, Admin, Committee; Coach in Release 2), the light-only decision, and the privacy rule "no identifiable children in UI or screenshots". Mention it in the PR body, because it lives outside the repo.
-   - Run the visual loop on a `/_styleguide` route that shows every component. That route is excluded from production with `notFound()` when `NODE_ENV==='production'`.
-1. Set up Next.js 15 with the App Router, TypeScript (strict) and Tailwind. The theme comes from the tokens (step 0b). Set up the fonts with next/font.
+   - Run the visual loop on a `/styleguide` route that shows every component. That route is excluded from production with `notFound()` when `NODE_ENV==='production'`.
+1. Set up Next.js (current stable major: 16) with the App Router, TypeScript (strict) and Tailwind. The theme comes from the tokens (step 0b). Set up the fonts with next/font.
 2. Build the public shell: Nav with links to Home, About, Programs, Teams & Seasons, Workshops, Events and Contact; Footer with legal-name placeholder, Est. 2023, Markham ON and a Privacy link. Copy the logo into `public/`.
 3. Build the admin shell: a layout that calls `requireAdmin()`, and AdminNav with links to Dashboard, Programs, Enrollments, Inquiries and Privacy (target pages may 404 until Wave 2).
 4. Database clients:
@@ -151,7 +151,7 @@
 
 **Work:**
 1. Hero: logo, layered SVG waves (respects `prefers-reduced-motion`), the "waves never stop" story, CTAs to `/programs` and `/contact`.
-2. Content pages in MDX. Copy is **tightened from the ideas doc** (typos fixed, meaning kept) and marked `<!-- COPY: pending owner approval -->`.
+2. Content pages in MDX. Copy is **tightened from the ideas doc** (typos fixed, meaning kept) and marked `{/* COPY: pending owner approval */}` (MDX does not accept HTML comments).
 3. About: background, vision, mission; coaches, volunteers and sponsors as role cards **without names**.
 4. Teams & Seasons: U9/U13/U16 rep and development groups; Summer May–Sep and Winter Oct–Apr; "Registration open all year".
 5. Events: 2023, 2024 and 2025 sections with placeholder image slots (non-identifiable only).
@@ -406,7 +406,7 @@ TEST WALK-THROUGH (read-only, any time after deploy; can also run against the pr
 4. **Create a Resend account.** Verify the sending domain (SPF/DKIM/DMARC) once the domain exists; until then use the test sender.
 5. **Secrets:** add every env var from design §4 in Vercel. Keep `.env.local` only on your machine.
 6. **Domain and committee mailbox:** register them, then set `COMMITTEE_EMAIL` and `EMAIL_FROM`.
-7. **Content:** approve the tightened copy in S1's PR (`<!-- COPY: pending owner approval -->` markers). Supply the launch photos (non-identifiable only), the club's registered legal name and the privacy contact.
+7. **Content:** approve the tightened copy in S1's PR (`{/* COPY: pending owner approval */}` (MDX does not accept HTML comments) markers). Supply the launch photos (non-identifiable only), the club's registered legal name and the privacy contact.
 8. **Merge stream PRs into `integrate/sw-r1`** after review. Stream sessions don't merge their own PRs; you say "merge" per PR.
 9. **Approve the master merge** of the integration PR.
 10. **Approve the production deploy** (separate from the merge) and the production `supabase db push`.
@@ -447,7 +447,7 @@ Traps:
 - The logo source is C:\Users\tgnan\OneDrive\Theepan\Projects\seawaves\seawaves new logo with est 2023.png. Copy it to public/logo.png.
 - No real secrets in the repo; commit .env.example only.
 
-UI: invoke the ui-craft skill (Skill tool, skill "ui-craft") in DESIGN mode FIRST: plan §2 S0a step 0. That means 2–3 directions via bencium (recommend one, record it in docs/design-system.md), DTCG tokens in design/tokens/seawaves.tokens.json feeding the CSS vars and Tailwind theme, the components/ui/* shared components with all states, the action vocabulary, scripts/shots.ts, a /_styleguide route (404 in production), and the ui-craft project file C:\Users\tgnan\.claude\skills\ui-craft\projects\seawaves.md. Run the visual loop on /_styleguide (390 + 1280, light only) and put the screenshots + axe results in the PR body.
+UI: invoke the ui-craft skill (Skill tool, skill "ui-craft") in DESIGN mode FIRST: plan §2 S0a step 0. That means 2–3 directions via bencium (recommend one, record it in docs/design-system.md), DTCG tokens in design/tokens/seawaves.tokens.json feeding the CSS vars and Tailwind theme, the components/ui/* shared components with all states, the action vocabulary, scripts/shots.ts, a /styleguide route (404 in production), and the ui-craft project file C:\Users\tgnan\.claude\skills\ui-craft\projects\seawaves.md. Run the visual loop on /styleguide (390 + 1280, light only) and put the screenshots + axe results in the PR body.
 Tests: targeted tests + the mutation checks named in the plan for S0a, plus npm run lint, typecheck and build. Paste the Rule 3 and Rule 4 output and mutation results in the PR body.
 Forbidden: no master merge, no deploy, no production Supabase/Vercel, no secrets edits. Stop after opening the PR and give me the URL.
 ```

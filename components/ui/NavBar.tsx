@@ -46,7 +46,7 @@ export function NavBar({ label, links, brand, end }: NavBarProps) {
     <header data-surface="navy" className="bg-navy">
       <div className="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-4 px-4 py-3 sm:px-6">
         <Link href={home} className="flex min-w-0 flex-1 items-center gap-3 rounded-sm font-display text-lg font-heavy text-heading no-underline sm:text-xl lg:flex-none">
-          <Image src="/logo.png" alt="" width={56} height={56} preload />
+          <Image src="/logo.png" alt="" width={56} height={56} loading="eager" />
           <span>{brand}</span>
         </Link>
         <button

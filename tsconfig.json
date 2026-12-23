@@ -17,6 +17,7 @@
     "skipLibCheck": true,
     "incremental": true,
     "jsx": "react-jsx",
+    "types": ["node", "mdx"],
     "plugins": [
       {
         "name": "next"
