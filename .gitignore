@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# env: only the example is committed
+.env*
+!.env.example
+
+# test output
+coverage/
+playwright-report/
+test-results/
+shots/
+
+.vercel
+.claude/
