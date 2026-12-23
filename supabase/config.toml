@@ -1,0 +1,69 @@
+# Local development stack only. Nothing here configures production.
+# Reference: https://supabase.com/docs/guides/local-development/cli/config
+project_id = "seawaves"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+# Catches every auth email locally (magic links): http://127.0.0.1:54324
+[local_smtp]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/**", "http://127.0.0.1:3000/**"]
+# No public sign-up (design 3.4). Existing users can still sign in.
+enable_signup = false
+enable_anonymous_sign_ins = false
+minimum_password_length = 12
+
+[auth.email]
+# Keeps the email provider on. It does not allow sign-ups; [auth] above decides that.
+enabled = true
+double_confirm_changes = true
+enable_confirmations = true
+max_frequency = "1s"
+
+[auth.rate_limit]
+email_sent = 100
+
+# TOTP, recommended for the admin (design 3.4).
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+# Not used in Release 1.
+[realtime]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
