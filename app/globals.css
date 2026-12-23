@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  h1, h2, h3, h4 {
+    color: var(--color-heading);
+    font-family: var(--font-display);
+    font-weight: var(--font-weight-heavy);
+    text-wrap: balance;
+  }
+
+  [data-surface] {
+    color: var(--color-ink);
+  }
+
+  a, button, summary, label, select, input[type='checkbox'] {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled), select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Double keyline, like the crest. Readable on white, tint and navy. */
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-focus-gap);
+  }
+
+  main:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  dialog::backdrop {
+    background: rgb(from var(--color-navy-deep) r g b / 60%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *, ::before, ::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+@utility transition-swell {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-swell);
+}
+
+@utility animate-spinner {
+  animation: spinner 900ms linear infinite;
+}
+
+@utility animate-surface {
+  animation: surface var(--duration-base) var(--ease-swell);
+}
+
+@keyframes spinner {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes surface {
+  from { opacity: 0; transform: translateY(12px); }
+}
