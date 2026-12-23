@@ -132,54 +132,64 @@ create table rate_limits (            -- ip_hash = sha256(ip || IP_HASH_SALT); n
 
 Nothing in Release 1 needs restructuring for this. Those are only new tables and columns.
 
-### 2.1 RLS
+### 2.1 Grants and RLS
 
-```sql
-create function is_admin() returns boolean language sql stable security definer
-  set search_path = public as $$ select exists(select 1 from admins where user_id = auth.uid()) $$;
+`supabase/migrations/0001_init.sql` is the source of truth. Two independent layers protect personal data, and pgTAP tests each one separately:
 
-alter table programs enable row level security;         -- (all tables: RLS enabled)
-create policy programs_public_read on programs for select to anon, authenticated
-  using (status in ('open','closed'));
-create policy programs_admin_all on programs for all to authenticated
-  using (is_admin()) with check (is_admin());
+1. **Grants.** Supabase's defaults grant everything in `public` to `anon` and `authenticated`, and Postgres grants EXECUTE on every new function to `PUBLIC`. So every table and function is revoked first (functions from `PUBLIC` too), then granted explicitly.
+2. **RLS**, enabled on every table.
 
--- program_coaches, enrollments, inquiries, audit_log, rate_limits, admins:
---   NO anon policy at all.  Admin: `for all to authenticated using (is_admin())`
---   (audit_log: admin select only; inserts via service role).
--- site_settings: anon/authenticated SELECT allowed (flags only); UPDATE admin only.
-```
+| Object | anon | signed in, not admin | admin (signed-in session) |
+|---|---|---|---|
+| `programs` | read open/closed | read open/closed | full |
+| `site_settings` (flags only) | read | read | read, update |
+| `program_coaches`, `enrollments`, `inquiries` | none | nothing (no rows) | full |
+| `audit_log`, `admins` | none | nothing (no rows) | read only |
+| `rate_limits` | none | none | none |
+| `is_admin()` | none (permission error) | runs, returns false | runs, returns true |
+| `enroll()`, `check_rate_limit()` | none | none | none |
+| bucket `program-covers` | by public URL only, no listing | same as anon | full |
+
+- The service role can use everything. Audit rows are written by the service role. Admins are added by hand (SW-08), so an admin session can't create another admin.
+- `is_admin()` and `enroll()` are SECURITY DEFINER with `search_path = ''` and fully qualified names.
+- **Later migrations** must revoke and grant explicitly in the same way. The pgTAP structure tests cover all of `public`, so a new exposed table, view or function fails them.
 
 The service-role key bypasses RLS. It is used **only** in `lib/db/service.ts`, which is marked `import 'server-only'`, so it can never end up in browser code.
 
-### 2.2 Enrollment function (atomic capacity, waitlist and duplicate handling)
+### 2.2 Database functions (service role only)
 
-```sql
-create function enroll(p jsonb) returns table(id uuid, status enrollment_status, age_flag boolean)
-language plpgsql security definer set search_path = public as $$
-declare prog programs; taken int; st enrollment_status; flag boolean := false; dob date;
-begin
-  select * into prog from programs where programs.id = (p->>'program_id')::uuid for update;
-  if prog is null or prog.status <> 'open'
-     or (prog.enroll_deadline is not null and now() > prog.enroll_deadline) then
-    raise exception 'ENROLL_CLOSED';
-  end if;
-  dob := (p->>'child_dob')::date;
-  if (prog.birth_year_min is not null and extract(year from dob) < prog.birth_year_min)
-  or (prog.birth_year_max is not null and extract(year from dob) > prog.birth_year_max) then
-    flag := true;
-  end if;
-  select count(*) into taken from enrollments e
-   where e.program_id = prog.id and e.status in ('enrolled','flagged');
-  st := case when prog.capacity is not null and taken >= prog.capacity then 'waitlist'
-             when flag then 'flagged' else 'enrolled' end;
-  insert into enrollments(...) values (...) returning enrollments.id into id;  -- dup → unique_violation
-  status := st; age_flag := flag; return next;
-end $$;
-revoke all on function enroll(jsonb) from anon, authenticated;   -- service role only
-```
+#### `enroll(p jsonb) returns table(id uuid, status enrollment_status, age_flag boolean)`
 
-The server action maps `ENROLL_CLOSED` to "Enrollment closed — contact us" and a duplicate (`unique_violation`) to "This child is already enrolled".
+Atomic capacity, waitlist and duplicate handling. It is the only way to create an enrollment: a direct insert skips the capacity lock. It returns one row, so call `.rpc('enroll', { p }).single()`.
+
+**Keys of `p`:** `program_id`, `parent_name`, `parent_email`, `parent_phone`, `child_first`, `child_last`, `child_dob` (YYYY-MM-DD), `photo_consent`, `emergency_contact`, `privacy_notice_version`; optional `medical_notes`. Text is trimmed.
+
+1. Check the input.
+2. Lock the program row (`for update`), so concurrent enrollments are counted one at a time.
+3. Check that the program exists, is open and is before its deadline.
+4. Set `age_flag` when the birth year is outside the range.
+5. Count `enrolled` + `flagged` against the capacity, then insert.
+
+| Program | Birth year | `status` | `age_flag` |
+|---|---|---|---|
+| has room | in range | `enrolled` | false |
+| has room | out of range | `flagged` | true |
+| full | in range | `waitlist` | false |
+| full | out of range | `waitlist` | true |
+
+| Error message | Code | Meaning | Shown to the parent |
+|---|---|---|---|
+| `ENROLL_CLOSED` | `P0001` | program missing, not open, or past its deadline | "Enrollment closed — contact us" |
+| `ENROLL_DUPLICATE` | `23505` (`unique_violation`) | this child already has a live enrollment in this program | "This child is already enrolled" |
+| `ENROLL_INVALID` | `22023` | a required field is missing, blank or malformed | field errors from zod; this is only the backstop |
+
+The errors never contain the submitted values. Postgres's own duplicate message would include the child's name and birth date, and it ends up in logs.
+
+#### `check_rate_limit(p_ip_hash text, p_bucket text, p_limit int, p_window_sec int) returns boolean`
+
+Counts one attempt and returns true while it is within the limit (true = allowed). The count is an atomic upsert, so parallel requests can't both take the last slot. Null or non-positive arguments raise `RATE_LIMIT_INVALID` (`22023`). The caller passes the salted hash, never the raw IP.
+
+Windows are fixed and aligned to the clock, so up to twice the limit can pass around a window boundary. Rows are not cleaned up automatically yet.
 
 ---
 
