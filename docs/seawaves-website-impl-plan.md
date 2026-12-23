@@ -276,4 +276,310 @@
 
 ---
 
-<!-- Parallel execution plan and session prompts: appended after GitHub issues are filed (Gate 3.5). -->
+## Parallel execution plan and session prompts
+
+Repo: `theepangnani/seawaves` (private, default branch `master`) · Local checkout: `C:\dev\seawaves`
+Epic **#1** · Docs PR **#10** · Streams: **#2** S0a · **#3** S0b · **#4** S1 · **#5** S2 · **#6** S3 · **#7** S4 · **#8** S5 · **#9** S6
+
+> `/dev` is a skill only the user can invoke (`disable-model-invocation: true`). Paste these prompts into a new Claude Code session yourself; a session can't start `/dev` on its own.
+
+### 1. Run order
+
+```
+FOUNDER: merge docs PR #10  +  create Supabase/Vercel/Resend accounts, put secrets in Vercel
+   │
+   ▼
+SETUP  (create integrate/sw-r1 from origin/master)
+   │
+   ▼
+WAVE 1:   S0a #2   S0b #3                       (2 in parallel)
+   │      (both merged into integrate/sw-r1)
+   ▼
+WAVE 2:   S1 #4   S2 #5   S3 #6   S4 #7   S5 #8   (5 in parallel)
+   │      (S1, S3, S4 merged; S2, S5 may still be finishing)
+   ▼
+WAVE 3:   S6 #9
+   │      (ALL of S1–S6 merged into integrate/sw-r1)
+   ▼
+INTEGRATION  → one PR integrate/sw-r1 → master  → STOP: founder says "merge"
+   │
+   ▼
+FOUNDER: approve deploy  → DEPLOY session  → STOP after verification
+   │
+   ▼
+TEST WALK-THROUGH (read-only, any time after deploy; can also run against the preview build locally)
+```
+
+### 2. Why some steps must wait
+
+| Step | Waits for | Concrete reason |
+|---|---|---|
+| Setup | Docs PR #10 merged | streams read the plan from `origin/master`; the integration branch is cut from it |
+| S0a #2, S0b #3 | Setup | they branch off `integrate/sw-r1` |
+| S1 #4 | S0a, S0b merged | uses `app/layout.tsx`, `Nav`, `Footer`, brand colours (S0a); smoke tests run against the local Supabase schema (S0b) |
+| S2 #5 | S0a, S0b merged | `requireAdmin`, `lib/db/session.ts`, `audit()` (S0a); `programs`, `program_coaches`, `is_admin()`, `program-covers` bucket (S0b) |
+| S3 #6 | S0a, S0b merged | `redact()`, `getPiiSettings()`, lint guard (S0a); `programs`, `program_coaches`, seed programs and `ZZLEAK_COACH_*` (S0b) |
+| S4 #7 | S0a, S0b merged | `rateLimit`, `sendEmail` (S0a); `enroll(jsonb)` function, `enrollments`, `inquiries`, capacity-2 seed program (S0b) |
+| S5 #8 | S0a, S0b merged | `requireAdmin`, `audit()` (S0a); `site_settings`, `audit_log`, `enrollments`, `inquiries` (S0b) |
+| S6 #9 | S1, S3, S4 merged | the leak gate fetches every public route (S1 pages, S3 program pages, S4 enroll pages); its mutation checks edit S3, S0b and S5 code, so S5 must also be merged before its CSV check runs |
+| Integration | S0a–S6 all merged | it ships the whole branch |
+| Deploy | master merge **and** separate deploy approval | global Deployment rules |
+
+- **Most sessions running at once:** 5 (Wave 2).
+- **Rule:** wait until dependencies are **merged** into `integrate/sw-r1`, not just open as PRs.
+
+### 3. Founder-only actions
+1. **Merge docs PR #10.**
+2. **Create a Supabase project** (production). Disable public sign-ups in Auth settings. Copy the URL, anon key and service-role key.
+3. **Create a Vercel project** linked to the repo. **Turn off automatic Git deploys** for production *and* preview: Project → Settings → Git → Ignored Build Step → `exit 0`. Then nothing deploys without `vercel --prod`.
+4. **Create a Resend account.** Verify the sending domain (SPF/DKIM/DMARC) once the domain exists; until then use the test sender.
+5. **Secrets:** add every env var from design §4 in Vercel. Keep `.env.local` only on your machine.
+6. **Domain and committee mailbox:** register them, then set `COMMITTEE_EMAIL` and `EMAIL_FROM`.
+7. **Content:** approve the tightened copy in S1's PR (`<!-- COPY: pending owner approval -->` markers). Supply the launch photos (non-identifiable only), the club's registered legal name and the privacy contact.
+8. **Merge stream PRs into `integrate/sw-r1`** after review. Stream sessions don't merge their own PRs; you say "merge" per PR.
+9. **Approve the master merge** of the integration PR.
+10. **Approve the production deploy** (separate from the merge) and the production `supabase db push`.
+11. **Create the production admin:** invite yourself in the Supabase dashboard, then `insert into admins(user_id) values ('<uuid>');`. Enable MFA.
+12. **Data check:** confirm all six personal-data switches are **off** in production admin before sharing anything.
+13. **Facebook:** share the first program after the Sharing Debugger shows the correct preview.
+
+### 4. Session prompts
+
+#### Setup
+```
+Set up the integration branch for Seawaves Release 1 (epic #1) in repo theepangnani/seawaves.
+Local checkout: C:\dev\seawaves. Do NOT modify the main working directory's files.
+
+1. git fetch origin. Confirm docs PR #10 is merged (gh pr view 10 -R theepangnani/seawaves --json state). If not merged, STOP and tell me.
+2. Rule 3b: check whether a local or remote integrate/sw-r1 already exists; if it exists and differs from origin, STOP and report.
+3. Create integrate/sw-r1 from origin/master and push it (git push -u origin integrate/sw-r1). This is not master, so pushing it directly is allowed.
+4. Comment on epic #1: "Integration branch integrate/sw-r1 created from master @ <sha>."
+Forbidden: no commits to master, no deploy, no code changes. Model: Sonnet (mechanical git setup, no logic).
+```
+
+#### S0a #2: App scaffold, shell and foundations
+```
+/dev 2
+
+Feature SW-R1, stream S0a: Next.js scaffold, public/admin shells and shared foundations (lib/db, requireAdmin, redact, rateLimit, sendEmail, audit, lint import guard, CI).
+Repo theepangnani/seawaves. Implement docs/seawaves-website-impl-plan.md §2 "S0a" exactly, under §0. Design refs: docs/seawaves-website-design.md §1, §3, §3.1, §3.4, §3.5, §3.6, §4.
+
+Branch: feat/2-s0a-scaffold, branched OFF integrate/sw-r1 (in an isolated worktree) after the Rule 3b local-ahead check on integrate/sw-r1. PR INTO integrate/sw-r1, never master.
+Model: Opus.
+
+Traps:
+- lib/db/service.ts must `import 'server-only'`; the service-role key is never NEXT_PUBLIC_.
+- redact() builds DTOs from an explicit allow-list, never `...row`.
+- getPiiSettings() is never cached.
+- Add the ESLint no-restricted-imports guard (app/(public)/** and app/programs/** may not import lib/db/*).
+- Don't create supabase/ files (S0b owns them).
+- The logo source is C:\Users\tgnan\OneDrive\Theepan\Projects\seawaves\seawaves new logo with est 2023.png. Copy it to public/logo.png.
+- No real secrets in the repo; commit .env.example only.
+
+Tests: targeted tests + the mutation checks named in the plan for S0a, plus npm run lint, typecheck and build. Paste the Rule 3 and Rule 4 output and mutation results in the PR body.
+Forbidden: no master merge, no deploy, no production Supabase/Vercel, no secrets edits. Stop after opening the PR and give me the URL.
+```
+
+#### S0b #3: Supabase schema, RLS, enroll function, seed, pgTAP
+```
+/dev 3
+
+Feature SW-R1, stream S0b: supabase/migrations/0001_init.sql (enums, tables, RLS on every table, is_admin(), enroll(jsonb), program-covers bucket), ZZLEAK_ seed, pgTAP tests.
+Repo theepangnani/seawaves. Implement docs/seawaves-website-impl-plan.md §2 "S0b" exactly, under §0. Design refs: docs/seawaves-website-design.md §2, §2.1, §2.2, §6.
+
+Branch: feat/3-s0b-schema, branched OFF integrate/sw-r1 (isolated worktree) after the Rule 3b check. PR INTO integrate/sw-r1, never master.
+Model: Opus.
+
+Traps:
+- No anon policy on enrollments, inquiries, program_coaches, audit_log, admins or rate_limits.
+- The programs table must hold no personal data.
+- REVOKE enroll() from anon and authenticated.
+- enroll() locks the program row (FOR UPDATE).
+- The seed uses ZZLEAK_ values for every personal field, and the admin user admin@example.test.
+- Only touch supabase/**, plus package.json scripts if strictly needed (note it in the PR body).
+- Never run against a remote or production Supabase project.
+
+Tests: supabase db reset && supabase test db, targeted tests + the mutation checks named in the plan for S0b. Paste the Rule 3/4 output and mutation results in the PR body.
+Forbidden: no master merge, no deploy, no production, no supabase link/db push. Stop after opening the PR.
+```
+
+#### S1 #4: Public content pages
+```
+/dev 4
+
+Feature SW-01, stream S1: public content pages (home and wave hero, About, Workshops, Events 2023–25, Teams & Seasons, Contact layout, Privacy notice) in MDX.
+Repo theepangnani/seawaves. Implement docs/seawaves-website-impl-plan.md §2 "S1" exactly, under §0. Design refs: §3, §3.6. Source copy: C:\Users\tgnan\OneDrive\Theepan\Projects\seawaves\SEAWAVES WEBSITE IDEAS.docx (tighten it, fix typos, keep the meaning; mark <!-- COPY: pending owner approval -->).
+
+Precondition: S0a #2 and S0b #3 are MERGED into integrate/sw-r1. If not, STOP.
+Branch: feat/4-s1-content, OFF integrate/sw-r1 after the Rule 3b check. PR INTO integrate/sw-r1, never master.
+Model: Sonnet. Why it's safe: purely presentational, no data access or personal data, clear spec, and the smoke + axe tests catch regressions.
+
+Traps:
+- No person names or identifiable faces anywhere.
+- Don't edit app/layout.tsx, Nav, Footer or lib/** (S0a owns them).
+- The Contact page imports components/InquiryForm.tsx, which S4 owns. Create only a minimal stub if it's missing, and note it in the PR body.
+- Respect prefers-reduced-motion in the wave SVG.
+
+Tests: targeted tests + the mutation checks named in the plan for S1 (Playwright smoke, axe, local Lighthouse ≥90 on Home), plus lint, typecheck and build.
+Forbidden: no master merge, no deploy, no production. Stop after opening the PR.
+```
+
+#### S2 #5: Admin sign-in and programs
+```
+/dev 5
+
+Feature SW-08 + SW-02, stream S2: admin magic-link login, auth callback, programs list/create/edit/status, coaches editor, cover upload, stub dashboard page.
+Repo theepangnani/seawaves. Implement docs/seawaves-website-impl-plan.md §2 "S2" exactly, under §0. Design refs: §3.2 (saveProgram, setStatus, uploadCover), §3.4, §6.
+
+Precondition: S0a #2 and S0b #3 MERGED into integrate/sw-r1, else STOP.
+Branch: feat/5-s2-admin-programs, OFF integrate/sw-r1 after the Rule 3b check. PR INTO integrate/sw-r1, never master.
+Model: Opus (auth/admin, security-sensitive).
+
+Traps:
+- Every server action calls requireAdmin() first.
+- Unauthorized → 404, not 403.
+- Cover uploads: jpg/png/webp only, ≤5 MB.
+- audit() every write.
+- revalidatePath('/programs') after saves.
+- Coach names go only in program_coaches, never a programs column.
+- Schema changes need a NEW migration 0002_*.sql; never edit 0001.
+- Don't edit the admin layout or AdminNav (S0a owns them).
+
+Tests: targeted tests + the mutation checks named in the plan for S2, plus lint, typecheck and build.
+Forbidden: no master merge, no deploy, no production. Stop after opening the PR.
+```
+
+#### S3 #6: Public programs and Facebook previews
+```
+/dev 6
+
+Feature SW-03, stream S3: lib/public/programs.ts (PublicProgram DTO, personal-data-gated reads), /programs list, /programs/[slug] SSR force-dynamic with OG/Twitter tags, Enroll CTA states, share button.
+Repo theepangnani/seawaves. Implement docs/seawaves-website-impl-plan.md §2 "S3" exactly, under §0. Design refs: §1 (principles), §3.1, §3.3.
+
+Precondition: S0a #2 and S0b #3 MERGED into integrate/sw-r1, else STOP.
+Branch: feat/6-s3-public-programs, OFF integrate/sw-r1 after the Rule 3b check. PR INTO integrate/sw-r1, never master.
+Model: Opus (public personal-data path).
+
+Traps:
+- Query program_coaches ONLY when pii_names is true.
+- Build DTOs field by field (no ...row).
+- No lib/db imports under app/programs/** (lint guard).
+- export const dynamic = 'force-dynamic' on the program pages.
+- OG tags must never contain personal data unless the switch is on.
+- Draft and archived programs → 404.
+- Don't edit S4's enroll/** routes.
+
+Tests: targeted tests + the mutation checks named in the plan for S3 (including deleting the pii_names check → tests fail), plus lint, typecheck and build.
+Forbidden: no master merge, no deploy, no production. Stop after opening the PR.
+```
+
+#### S4 #7: Enrollment and inquiry
+```
+/dev 7
+
+Feature SW-04 + SW-05, stream S4: enrollment form + enrollAction via the enroll() function (honeypot, rate limit, consent, emails, error mapping) and InquiryForm + inquireAction.
+Repo theepangnani/seawaves. Implement docs/seawaves-website-impl-plan.md §2 "S4" exactly, under §0. Design refs: §2.2, §3.2, §3.5, §6.
+
+Precondition: S0a #2 and S0b #3 MERGED into integrate/sw-r1, else STOP.
+Branch: feat/7-s4-enroll-inquiry, OFF integrate/sw-r1 after the Rule 3b check. PR INTO integrate/sw-r1, never master.
+Model: Opus (personal-data intake, abuse controls).
+
+Traps:
+- Store first, email second; an email failure sets notify_error but never fails the enrollment.
+- Medical notes are never put in emails (yes/no flag only).
+- Never console.log personal fields.
+- Parent emails are gated by PARENT_EMAILS_ENABLED.
+- Map ENROLL_CLOSED and unique_violation to the PRD messages.
+- Own components/InquiryForm.tsx (replace any S1 stub). Don't edit the S1 Contact page beyond importing the form.
+
+Tests: targeted tests + the mutation checks named in the plan for S4, plus lint, typecheck and build.
+Forbidden: no master merge, no deploy, no production, no real emails to real addresses in tests (mock Resend). Stop after opening the PR.
+```
+
+#### S5 #8: Admin data, CSV, dashboard counts, switches, audit
+```
+/dev 8
+
+Feature SW-06 + SW-07 (admin side), stream S5: admin enrollments/inquiries lists, status changes, mark contacted, CSV export with formula escaping, DashboardCounts component, privacy switch page with audit, audit log view.
+Repo theepangnani/seawaves. Implement docs/seawaves-website-impl-plan.md §2 "S5" exactly, under §0. Design refs: §3.2, §6.
+
+Precondition: S0a #2 and S0b #3 MERGED into integrate/sw-r1, else STOP.
+Branch: feat/8-s5-admin-data, OFF integrate/sw-r1 after the Rule 3b check. PR INTO integrate/sw-r1, never master.
+Model: Opus (personal-data export, admin authorization).
+
+Traps:
+- requireAdmin() on every action AND on the CSV route.
+- Audit every switch change (old/new values), status change, delete and export.
+- Escape = + - @ at the start of CSV cells.
+- Don't edit app/admin/(guarded)/page.tsx (S2 owns it). Export DashboardCounts and request wiring in the PR body.
+
+Tests: targeted tests + the mutation checks named in the plan for S5, plus lint, typecheck and build.
+Forbidden: no master merge, no deploy, no production. Stop after opening the PR.
+```
+
+#### S6 #9: Personal-data leak gate
+```
+/dev 9
+
+Feature SW-07 (verification), stream S6: Playwright personal-data leak gate over every public route (HTML, head, RSC/__next_f payload) for ZZLEAK_ values, a per-switch on/off check including the no-caching check, cross-stream mutation checks, and docs/release-checklist.md.
+Repo theepangnani/seawaves. Implement docs/seawaves-website-impl-plan.md §2 "S6" exactly, under §0. Design refs: §5, §6.
+
+Precondition: S1 #4, S3 #6 and S4 #7 MERGED into integrate/sw-r1 (and S5 #8 before running the CSV mutation check), else STOP.
+Branch: feat/9-s6-pii-leak-gate, OFF integrate/sw-r1 after the Rule 3b check. PR INTO integrate/sw-r1, never master.
+Model: Opus (regression-test design: it must fail if the fix is reverted).
+
+Traps:
+- Mutation checks are run locally and then REVERTED. Never commit a mutated file.
+- Record each check's result (fails as expected: yes/no) in the PR body.
+- Only add files under tests/e2e/** and docs/release-checklist.md.
+
+Tests: run the leak gate + the mutation checks named in the plan (S3 pii_names, S0b capacity/FOR UPDATE, S5 CSV requireAdmin), plus lint and typecheck.
+Forbidden: no master merge, no deploy, no production. Stop after opening the PR.
+```
+
+#### Integration
+```
+Integrate Seawaves Release 1 (epic #1) in repo theepangnani/seawaves. Follow docs/seawaves-website-impl-plan.md §3 exactly.
+
+1. Rule 3b local-ahead check on integrate/sw-r1. On any mismatch, STOP and report.
+2. Confirm PRs for #2–#9 are all MERGED into integrate/sw-r1 (gh pr list --base integrate/sw-r1 --state all). If any is open, STOP and list them.
+3. In an isolated worktree on integrate/sw-r1: apply the shared-file requests from stream PR bodies (e.g. wire DashboardCounts into the admin dashboard; resolve the lockfile) on a branch integrate-fixes/sw-r1 → PR into integrate/sw-r1 → STOP for my "merge".
+4. Release gate on integrate/sw-r1: npm ci, lint, typecheck, build, unit tests, supabase db reset + supabase test db, test:e2e (this repo's own suites; this is the release gate the plan names).
+5. /pr-review pass 1 (Sonnet) and pass 2 (Opus) on the integrate/sw-r1 → master diff. Fix findings via PRs into integrate/sw-r1.
+6. Rule 3 file-lock check + Rule 4 master-overlap check; open ONE PR integrate/sw-r1 → master with both outputs, "targeted runs only (no full suite, per user)" plus the release-gate results, and links to #1–#9.
+7. STOP. Give me the PR URL and summary. Do NOT merge. Wait for me to say "merge".
+Model: Opus (orchestration; cross-stream invariants).
+Forbidden: no master merge without my explicit "merge", no deploy, no production.
+```
+
+#### Deploy (only after the master merge AND my explicit deploy approval)
+```
+Deploy Seawaves Release 1 to production. I have explicitly approved this deploy. Follow docs/seawaves-website-impl-plan.md §4.
+(Do NOT use the /deploy skill: it's for a different project.)
+
+1. Confirm the integration PR is merged to master and that master @ <sha> is what you'll deploy. If not, STOP.
+2. Confirm Vercel automatic Git deploys are disabled (Ignored Build Step) and that all env vars from design §4 exist in Vercel production (names only; never print values). If anything is missing, STOP and list it.
+3. STOP and show me: the migration list for `supabase db push` against the production project ref. Wait for my "go".
+4. supabase link --project-ref <prod>; supabase db push (migrations only, NO seed).
+5. vercel --prod from a clean checkout of master. Monitor the build to completion and report the URL.
+6. Run docs/release-checklist.md:
+   - page-source check with all switches off;
+   - Facebook Sharing Debugger on one real program;
+   - one test enrollment and one test inquiry, confirm committee emails, then delete the test rows via admin.
+   Report pass/fail per item.
+7. If any check fails: do NOT redeploy. Diagnose, report, and wait for me (global Deployment rule 2). Rollback = promote the previous Vercel deployment, only with my approval.
+Model: Opus.
+STOP after reporting. Domain/DNS switch-over and sharing on Facebook are founder actions.
+```
+
+#### Test walk-through (read-only)
+```
+Read-only acceptance walk-through of Seawaves Release 1 against <production URL or local build>. Do NOT change code, data, settings or switches; do NOT deploy.
+Using docs/seawaves-website-prd.md acceptance criteria SW-01…SW-08:
+1. Visit every public route on a 360px viewport and desktop. Note broken links, console errors and missing content.
+2. View the page source of every public page and program page. Confirm no names, ages, phones, emails, jersey numbers or ZZLEAK_ values appear.
+3. Check the OG tags on one open program; check closed/full program states.
+4. Confirm /admin, /admin/programs and /api/admin/enrollments.csv return 404 when signed out.
+5. Run Lighthouse mobile on Home and one program page.
+Report a pass/fail table per acceptance criterion, with evidence. Model: Sonnet (read-only checklist, no design judgment).
+```
