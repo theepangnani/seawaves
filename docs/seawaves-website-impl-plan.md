@@ -30,6 +30,23 @@
    - mutation-check results;
    - any shared-file change requests.
 8. **Forbidden for stream sessions:** merging to master, deploying, touching production Supabase or Vercel, editing secrets.
+9. **UI work uses the `ui-craft` skill.** Every stream that renders a screen invokes it via the Skill tool, in the mode named for that stream:
+   - **Design:** S0a, for the design system.
+   - **Build:** S1–S5.
+   - **Review / Assess:** integration and the test walk-through.
+
+   Requirements:
+   - Follow its five rules (accessibility, WCAG 2.2 AA; one clear job per screen; same look, same words, same behaviour; persona shapes content only; simple is earned).
+   - Run its **visual loop**: render with `npm run shots`, judge, fix, render again until no CRITICAL or HIGH problem is left.
+   - Run the `ui-ux-pro-max` checklist before calling the stream done.
+   - Put before-and-after screenshots in the PR body.
+   - **Screenshot settings:**
+     - 390px and 1280px widths, light theme only (Release 1 has no dark mode; record that decision, don't build one);
+     - `reducedMotion: 'reduce'`;
+     - fictional `ZZLEAK_`/seed data, local server only, never production;
+     - personas: **Parent** for public pages, **Admin** for `/admin`.
+   - **Tokens only:** no raw colour, spacing, radius or font values outside `design/tokens/seawaves.tokens.json`.
+   - **Reuse the shared components** in `components/ui/*`. If a Wave 2 stream needs a pattern that doesn't exist, add it **once** as a new file `components/ui/<Name>.tsx` (never edit S0a's files) and list it in the PR body. The integration session removes any duplicates.
 
 ---
 
@@ -65,9 +82,19 @@
 - `lib/forms/rateLimit.ts`, `lib/email/send.ts`, `lib/audit.ts`
 - `public/logo.png`, `public/og-default.jpg`
 - `.github/workflows/ci.yml`
+- **Design system:** `design/tokens/seawaves.tokens.json`, `docs/design-system.md`, `scripts/shots.ts`
+- **Outside the repo:** the ui-craft project file `C:\Users\tgnan\.claude\skills\ui-craft\projects\seawaves.md`
 
 **Work:**
-1. Set up Next.js 15 with the App Router, TypeScript (strict) and Tailwind. Add the brand colours as CSS variables and set up the fonts with next/font.
+0. **Design system first, using `ui-craft` in Design mode.** The project has none, so ui-craft Step 0 makes this the first deliverable.
+   - (a) Use `bencium-innovative-ux-designer` (through ui-craft) to produce 2–3 visual directions grounded in the logo (navy, sky, white, waves) and design §3.6. Recommend one and record it in `docs/design-system.md` with a one-line reason. The owner can overrule it at PR review.
+   - (b) Write the tokens in DTCG format to `design/tokens/seawaves.tokens.json`: colour, type scale, spacing, radius, shadow, motion. Generate the CSS variables and the Tailwind theme from them, so there is one source of truth.
+   - (c) Build the shared components in `components/ui/*`, each with designed default, hover, focus, disabled, loading, empty and error states as relevant: Button (primary and secondary), Card, Field (label, help and error text), Select, Checkbox, Badge (status), EmptyState, Toast, Dialog, PageHeader, Section.
+   - (d) Write a shared action vocabulary (e.g. "Enroll now", "Save", "Publish", "Close enrollment") in `docs/design-system.md`.
+   - (e) `scripts/shots.ts` (`npm run shots -- <routes>`): a Playwright capture at 390 and 1280 widths, light theme, reduced motion, plus axe results, saved to `shots/` (git-ignored).
+   - (f) Create the ui-craft project file `projects/seawaves.md`: stack, tokens path, personas (Parent, Admin, Committee; Coach in Release 2), the light-only decision, and the privacy rule "no identifiable children in UI or screenshots". Mention it in the PR body, because it lives outside the repo.
+   - Run the visual loop on a `/_styleguide` route that shows every component. That route is excluded from production with `notFound()` when `NODE_ENV==='production'`.
+1. Set up Next.js 15 with the App Router, TypeScript (strict) and Tailwind. The theme comes from the tokens (step 0b). Set up the fonts with next/font.
 2. Build the public shell: Nav with links to Home, About, Programs, Teams & Seasons, Workshops, Events and Contact; Footer with legal-name placeholder, Est. 2023, Markham ON and a Privacy link. Copy the logo into `public/`.
 3. Build the admin shell: a layout that calls `requireAdmin()`, and AdminNav with links to Dashboard, Programs, Enrollments, Inquiries and Privacy (target pages may 404 until Wave 2).
 4. Database clients:
@@ -87,7 +114,9 @@
 
 **Mutation checks:** change `redact` to copy the whole row → the unit test fails. Remove the lint rule → the fixture check fails.
 
-**Model:** Opus (cross-cutting foundations; security-sensitive clients and the admin guard).
+**UI (ui-craft, Design mode):** follow step 0 above. Put the styleguide screenshots (390 and 1280) and the axe results in the PR body.
+
+**Model:** Opus (cross-cutting foundations; security-sensitive clients and the admin guard; design-system judgment).
 
 ### S0b: Database schema, RLS, enroll function and seed (foundation)
 **Design refs:** §2, §2.1, §2.2.
@@ -133,7 +162,13 @@
 
 **Mutation check:** remove an `alt` attribute on the hero logo → the axe test fails.
 
-**Model:** Sonnet. Why it's safe: purely presentational, no data access or personal data, clear spec, and the smoke and axe tests catch regressions.
+**UI (ui-craft, Build mode; persona Parent):**
+- Five-second test on Home: "youth soccer club in Markham → see programs / contact us".
+- One primary call to action per page; at most 5 top-level nav items in view on mobile (group the rest in the menu if needed). Nav is owned by S0a, so request any change in the PR body.
+- Plain-language copy.
+- Run the visual loop on every public route; screenshots in the PR.
+
+**Model:** Opus. Previously Sonnet: the ui-craft visual loop and the copy tightening are design judgment, which the model matrix assigns to Opus.
 
 **Traps:** no names or faces anywhere; don't edit `Nav`, `Footer` or `layout` (owned by S0a); `InquiryForm` belongs to S4.
 
@@ -155,6 +190,13 @@
 
 **Mutation check:** remove `requireAdmin()` from `saveProgram` → the e2e test "anon action call rejected" fails.
 
+**UI (ui-craft, Build mode; persona Admin):**
+- **Login:** a single field and one button.
+- **Programs list:** a designed empty state ("No programs yet → Create program") and status Badges.
+- **Program form:** grouped sections (Basics, Who & when, Enrollment, Cover & coaches) using the shared Field and Select components, with inline errors.
+- **Publish** is the primary action; **Archive** is destructive and needs confirmation through the shared Dialog.
+- Count the steps for "create and publish a program" and aim for 5 minutes or less. Visual loop screenshots in the PR.
+
 **Model:** Opus (auth and admin, security-sensitive).
 
 ### S3: Public program pages and Facebook previews (SW-03)
@@ -172,6 +214,13 @@
 - E2E: the seeded open program shows all the preview tags; a closed program shows "Enrollment closed"; with the switch off the page HTML has no `ZZLEAK_COACH`; with it on, the coach name is present.
 
 **Mutation check:** delete the `pii_names` check → the unit and e2e tests fail.
+
+**UI (ui-craft, Build mode; persona Parent arriving from Facebook on a phone):**
+- At 390px the Enroll now button is visible without scrolling, or sticky at the bottom.
+- Open, closed, full and past-deadline states each look clearly different, using the shared Badge and Button components.
+- `/programs` has a designed empty state ("No open programs right now → Contact us").
+- Program cards use the shared Card.
+- Visual loop screenshots of every state in the PR.
 
 **Model:** Opus (the public personal-data path).
 
@@ -193,6 +242,16 @@
 - E2E: happy path; the third enrollment in the capacity-2 seed program → waitlist; duplicate rejected; honeypot submission silently dropped; 6th submission rate-limited; inquiry happy path.
 
 **Mutation checks:** remove the rate-limit call → the e2e rate-limit test fails. Make an email failure throw → the unit test fails.
+
+**UI (ui-craft, Build mode; persona Parent on a phone):**
+- Aim to enroll in 3 minutes or less.
+- Fields grouped as: About you, Your child, Health & consent.
+- Correct mobile input types: `tel`, `email`, `date`, plus `autocomplete`.
+- Labels always visible, never placeholder-only. Errors inline and announced to screen readers (`aria-live`).
+- One primary Submit button with a loading state.
+- Clear done pages for enrolled, waitlist and age-flag.
+- The inquiry form follows the same pattern.
+- Visual loop screenshots of every form state (empty, error, submitting, each done variant) in the PR.
 
 **Model:** Opus (personal-data intake, abuse controls).
 
@@ -217,6 +276,13 @@
 
 **Mutation checks:** remove `requireAdmin()` from the CSV route → the e2e test fails. Remove the escaping → the unit test fails.
 
+**UI (ui-craft, Build mode; persona Admin, then Committee):**
+- Every list has designed empty, loading and error states.
+- Status changes use the shared Badge; delete uses the shared confirmation Dialog.
+- **Privacy page:** each switch has a plain-language description of what becomes public, and a clear OFF/ON state. Turning one ON asks for confirmation ("This will show [field] publicly on the website").
+- **Dashboard counts:** at most 3 tiles, labelled in plain words.
+- Visual loop screenshots in the PR.
+
 **Model:** Opus (personal-data export, admin authorization).
 
 ### S6: Personal-data leak gate and cross-stream mutation checks (SW-07 verification)
@@ -239,8 +305,13 @@
 1. Run the Rule 3b local-ahead check on `integrate/sw-r1`.
 2. Confirm all stream PRs are merged into the integration branch. Resolve lockfile conflicts. Apply any shared-file change requests from stream PR bodies, such as wiring `DashboardCounts` into the dashboard.
 3. On the integration branch: `npm ci && npm run lint && npm run typecheck && npm run build && npm test && supabase db reset && supabase test db && npm run test:e2e`. This is the release gate, scoped to this new repo's own suites, which together are its targeted set. If the owner prefers, the e2e run can be narrowed to the affected specs.
-4. Two `/pr-review` passes: pass 1 on Sonnet, pass 2 on Opus at the merge gate. Fix findings on the integration branch.
-5. Open **one** PR to `master` with the Rule 3 and Rule 4 evidence. **Stop and wait for the owner to say "merge".**
+4. **`ui-craft` Assess, then Review, across the whole Release 1 UI.**
+   - Screenshot every public and admin route (`npm run shots`).
+   - Check consistency across streams: same components, same words, same behaviour, tokens only, duplicate `components/ui/*` merged.
+   - Run the `ui-ux-pro-max` checklist.
+   - Fix CRITICAL and HIGH findings through PRs into `integrate/sw-r1`. Attach the before-and-after screenshot set to the master PR.
+5. Two `/pr-review` passes: pass 1 on Sonnet, pass 2 on Opus at the merge gate. Fix findings on the integration branch.
+6. Open **one** PR to `master` with the Rule 3 and Rule 4 evidence. **Stop and wait for the owner to say "merge".**
 
 ---
 
@@ -376,6 +447,7 @@ Traps:
 - The logo source is C:\Users\tgnan\OneDrive\Theepan\Projects\seawaves\seawaves new logo with est 2023.png. Copy it to public/logo.png.
 - No real secrets in the repo; commit .env.example only.
 
+UI: invoke the ui-craft skill (Skill tool, skill "ui-craft") in DESIGN mode FIRST: plan §2 S0a step 0. That means 2–3 directions via bencium (recommend one, record it in docs/design-system.md), DTCG tokens in design/tokens/seawaves.tokens.json feeding the CSS vars and Tailwind theme, the components/ui/* shared components with all states, the action vocabulary, scripts/shots.ts, a /_styleguide route (404 in production), and the ui-craft project file C:\Users\tgnan\.claude\skills\ui-craft\projects\seawaves.md. Run the visual loop on /_styleguide (390 + 1280, light only) and put the screenshots + axe results in the PR body.
 Tests: targeted tests + the mutation checks named in the plan for S0a, plus npm run lint, typecheck and build. Paste the Rule 3 and Rule 4 output and mutation results in the PR body.
 Forbidden: no master merge, no deploy, no production Supabase/Vercel, no secrets edits. Stop after opening the PR and give me the URL.
 ```
@@ -412,7 +484,7 @@ Repo theepangnani/seawaves. Implement docs/seawaves-website-impl-plan.md §2 "S1
 
 Precondition: S0a #2 and S0b #3 are MERGED into integrate/sw-r1. If not, STOP.
 Branch: feat/4-s1-content, OFF integrate/sw-r1 after the Rule 3b check. PR INTO integrate/sw-r1, never master.
-Model: Sonnet. Why it's safe: purely presentational, no data access or personal data, clear spec, and the smoke + axe tests catch regressions.
+Model: Opus (ui-craft visual loop + copy tightening = design judgment).
 
 Traps:
 - No person names or identifiable faces anywhere.
@@ -420,6 +492,7 @@ Traps:
 - The Contact page imports components/InquiryForm.tsx, which S4 owns. Create only a minimal stub if it's missing, and note it in the PR body.
 - Respect prefers-reduced-motion in the wave SVG.
 
+UI: invoke the ui-craft skill in BUILD mode (persona Parent). Follow plan §0 rule 9 and the S1 "UI" block: five-second test on Home, one primary CTA per page, tokens + components/ui only. Run the visual loop (npm run shots) on every public route until no CRITICAL/HIGH is left, then the ui-ux-pro-max checklist. Before/after screenshots in the PR body.
 Tests: targeted tests + the mutation checks named in the plan for S1 (Playwright smoke, axe, local Lighthouse ≥90 on Home), plus lint, typecheck and build.
 Forbidden: no master merge, no deploy, no production. Stop after opening the PR.
 ```
@@ -445,6 +518,7 @@ Traps:
 - Schema changes need a NEW migration 0002_*.sql; never edit 0001.
 - Don't edit the admin layout or AdminNav (S0a owns them).
 
+UI: invoke the ui-craft skill in BUILD mode (persona Admin). Follow plan §0 rule 9 and the S2 "UI" block: grouped program form, designed empty state, confirmed Archive via the shared Dialog. Visual loop on /admin/login and /admin/programs/** until no CRITICAL/HIGH is left, then ui-ux-pro-max. Screenshots in the PR body.
 Tests: targeted tests + the mutation checks named in the plan for S2, plus lint, typecheck and build.
 Forbidden: no master merge, no deploy, no production. Stop after opening the PR.
 ```
@@ -469,6 +543,7 @@ Traps:
 - Draft and archived programs → 404.
 - Don't edit S4's enroll/** routes.
 
+UI: invoke the ui-craft skill in BUILD mode (persona Parent arriving from Facebook on a phone). Follow plan §0 rule 9 and the S3 "UI" block: Enroll now visible at 390px, distinct open/closed/full/deadline states, empty state on /programs. Visual loop on each state until no CRITICAL/HIGH is left, then ui-ux-pro-max. Screenshots in the PR body.
 Tests: targeted tests + the mutation checks named in the plan for S3 (including deleting the pii_names check → tests fail), plus lint, typecheck and build.
 Forbidden: no master merge, no deploy, no production. Stop after opening the PR.
 ```
@@ -492,6 +567,7 @@ Traps:
 - Map ENROLL_CLOSED and unique_violation to the PRD messages.
 - Own components/InquiryForm.tsx (replace any S1 stub). Don't edit the S1 Contact page beyond importing the form.
 
+UI: invoke the ui-craft skill in BUILD mode (persona Parent on a phone). Follow plan §0 rule 9 and the S4 "UI" block: enrollment in ≤3 minutes, grouped fields, mobile input types + autocomplete, visible labels, aria-live errors, loading Submit, clear done pages. Visual loop on the empty/error/submitting/done states until no CRITICAL/HIGH is left, then ui-ux-pro-max. Screenshots in the PR body.
 Tests: targeted tests + the mutation checks named in the plan for S4, plus lint, typecheck and build.
 Forbidden: no master merge, no deploy, no production, no real emails to real addresses in tests (mock Resend). Stop after opening the PR.
 ```
@@ -513,6 +589,7 @@ Traps:
 - Escape = + - @ at the start of CSV cells.
 - Don't edit app/admin/(guarded)/page.tsx (S2 owns it). Export DashboardCounts and request wiring in the PR body.
 
+UI: invoke the ui-craft skill in BUILD mode (persona Admin, then Committee). Follow plan §0 rule 9 and the S5 "UI" block: designed list states, confirmed deletes, plain-language privacy switches with confirm-on-ON, ≤3 dashboard tiles. Visual loop on every admin data route until no CRITICAL/HIGH is left, then ui-ux-pro-max. Screenshots in the PR body.
 Tests: targeted tests + the mutation checks named in the plan for S5, plus lint, typecheck and build.
 Forbidden: no master merge, no deploy, no production. Stop after opening the PR.
 ```
@@ -545,7 +622,8 @@ Integrate Seawaves Release 1 (epic #1) in repo theepangnani/seawaves. Follow doc
 2. Confirm PRs for #2–#9 are all MERGED into integrate/sw-r1 (gh pr list --base integrate/sw-r1 --state all). If any is open, STOP and list them.
 3. In an isolated worktree on integrate/sw-r1: apply the shared-file requests from stream PR bodies (e.g. wire DashboardCounts into the admin dashboard; resolve the lockfile) on a branch integrate-fixes/sw-r1 → PR into integrate/sw-r1 → STOP for my "merge".
 4. Release gate on integrate/sw-r1: npm ci, lint, typecheck, build, unit tests, supabase db reset + supabase test db, test:e2e (this repo's own suites; this is the release gate the plan names).
-5. /pr-review pass 1 (Sonnet) and pass 2 (Opus) on the integrate/sw-r1 → master diff. Fix findings via PRs into integrate/sw-r1.
+5. Invoke the ui-craft skill in ASSESS then REVIEW mode across the whole R1 UI: screenshot every public and admin route (npm run shots, 390 + 1280, light), check cross-stream consistency (shared components, tokens only, same words and behaviour, merge duplicate components/ui/*), and run the ui-ux-pro-max checklist. Fix CRITICAL/HIGH findings via PRs into integrate/sw-r1 → STOP for my "merge" on each. Attach the before/after screenshot set to the master PR.
+5b. /pr-review pass 1 (Sonnet) and pass 2 (Opus) on the integrate/sw-r1 → master diff. Fix findings via PRs into integrate/sw-r1.
 6. Rule 3 file-lock check + Rule 4 master-overlap check; open ONE PR integrate/sw-r1 → master with both outputs, "targeted runs only (no full suite, per user)" plus the release-gate results, and links to #1–#9.
 7. STOP. Give me the PR URL and summary. Do NOT merge. Wait for me to say "merge".
 Model: Opus (orchestration; cross-stream invariants).
@@ -581,5 +659,6 @@ Using docs/seawaves-website-prd.md acceptance criteria SW-01…SW-08:
 3. Check the OG tags on one open program; check closed/full program states.
 4. Confirm /admin, /admin/programs and /api/admin/enrollments.csv return 404 when signed out.
 5. Run Lighthouse mobile on Home and one program page.
-Report a pass/fail table per acceptance criterion, with evidence. Model: Sonnet (read-only checklist, no design judgment).
+6. Invoke the ui-craft skill in REVIEW mode (read-only: report only, no fixes): screenshots at 390 + 1280 (local/preview only; for production use manual browser screenshots, no automated runs against prod forms), the five rules, simplicity tests and the ui-ux-pro-max checklist, with findings ranked CRITICAL/HIGH/MEDIUM/LOW.
+Report a pass/fail table per acceptance criterion plus the ui-craft findings, with evidence. Model: Opus (the ui-craft review needs design judgment).
 ```

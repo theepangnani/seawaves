@@ -268,6 +268,8 @@ export type PublicProgram = {
 - If the domain's DNS isn't ready, send from Resend's shared test domain to the committee only, and hold parent confirmations behind the env var `PARENT_EMAILS_ENABLED`.
 
 ### 3.6 Content and branding
+
+> **UI method:** all UI is designed, built and reviewed with the `ui-craft` skill (see impl plan §0 rule 9). The values below are starting inputs. The source of truth is the DTCG token file `design/tokens/seawaves.tokens.json` and `docs/design-system.md`, both produced by S0a in ui-craft Design mode. Release 1 is light theme only.
 - **Brand colours:**
   - `--navy #0B2A5B`
   - `--sky #4FB3F0`
