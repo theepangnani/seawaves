@@ -1,0 +1,2 @@
+# seawaves
+Seawaves Academy website
