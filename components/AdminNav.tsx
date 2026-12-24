@@ -7,6 +7,7 @@ const LINKS = [
   { href: '/admin/enrollments', label: 'Enrollments' },
   { href: '/admin/inquiries', label: 'Inquiries' },
   { href: '/admin/privacy', label: 'Privacy' },
+  { href: '/admin/audit', label: 'Audit log' },
 ] as const;
 
 export function AdminNav() {

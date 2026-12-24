@@ -19,5 +19,13 @@ export function coverProblem(file: { type: string; size: number }): string | nul
   return null;
 }
 
+/** What Facebook needs for a large preview. */
+export const COVER_MIN = { width: 1200, height: 630 };
+
+export const coverTooSmall = ({ width, height }: { width: number; height: number }): string | null =>
+  width >= COVER_MIN.width && height >= COVER_MIN.height
+    ? null
+    : `This image is ${width} × ${height} pixels. Choose one of at least ${COVER_MIN.width} × ${COVER_MIN.height}.`;
+
 export const coverUrl = (path: string) =>
   `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${COVER_BUCKET}/${path}`;

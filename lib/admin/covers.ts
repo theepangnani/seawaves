@@ -36,6 +36,11 @@ export async function isUsableCover(path: string, programId: string | null): Pro
   return !error && coverProblem({ type: file.contentType ?? '', size: file.size ?? 0 }) === null;
 }
 
+/** For an image that was uploaded but never saved. Leaves alone anything a program uses or this site never issued. */
+export async function discardUnusedCover(path: string): Promise<void> {
+  if (await isUsableCover(path, null)) await deleteCover(path);
+}
+
 /** The bucket is public, so a replaced photo must not stay reachable. Best effort: the save already happened. */
 export async function deleteCover(path: string): Promise<void> {
   const supabase = await createSessionClient();

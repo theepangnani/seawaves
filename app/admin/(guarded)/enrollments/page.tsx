@@ -2,7 +2,7 @@ import Form from 'next/form';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { LoadError } from '@/components/admin/LoadError';
-import { StatusBadge } from '@/components/ui/Badge';
+import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { CardSkeleton } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -80,7 +80,8 @@ async function Enrollments({ filter }: { filter: Filter }) {
           // A form, not a link: links are prefetched, and every request for this file is an export in the audit log.
           <form action="/api/admin/enrollments.csv">
             <input type="hidden" name="program" value={program} />
-            <Button type="submit">Export CSV</Button>
+            <Button type="submit" aria-describedby="export-note">Export CSV</Button>
+            <p id="export-note" className="pt-1 text-sm text-ink-muted">Without cancelled enrollments</p>
           </form>
         ) : (
           <p className="text-ink-muted">To export a list, choose a program first.</p>
@@ -116,7 +117,13 @@ async function Enrollments({ filter }: { filter: Filter }) {
                 </Td>
                 <Td className="hidden sm:table-cell">{item.program}</Td>
                 <Td className="hidden whitespace-nowrap sm:table-cell">{formatDate(item.createdAt)}</Td>
-                <Td className="whitespace-nowrap"><StatusBadge status={item.status} /></Td>
+                <Td>
+                  <span className="flex flex-wrap gap-2">
+                    <StatusBadge status={item.status} />
+                    {item.checkAge && <StatusBadge status="flagged" />}
+                    {item.notEmailed && <Badge tone="warning">Committee not emailed</Badge>}
+                  </span>
+                </Td>
               </tr>
             ))}
           </tbody>

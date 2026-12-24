@@ -8,8 +8,7 @@ import { parentConfirmation } from '@/lib/email/templates/parentConfirmation';
 import { clubToday, ENROLL_FIELDS, enrollSchema } from '@/lib/forms/enrollSchema';
 import { HONEYPOT, parseForm, readForm, tooManyAttempts, type FormState } from '@/lib/forms/formState';
 import { rateLimit } from '@/lib/forms/rateLimit';
-
-const PRIVACY_NOTICE_VERSION = '2026-12-v1';
+import { PRIVACY_NOTICE_VERSION } from '@/lib/privacyNotice';
 
 const CLOSED = { text: 'Enrollment closed — contact us', contact: true };
 // Doesn't confirm it: anyone who knows a child's name and birth date could ask.

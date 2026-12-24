@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { sessionCookies } from '@/lib/db/cookies';
 
 /**
  * Keeps an admin's session alive: Server Components can't write the refreshed cookie, so it happens here.
@@ -12,6 +13,7 @@ export async function proxy(request: NextRequest) {
   if (!url || !anonKey) return response;
 
   const supabase = createServerClient(url, anonKey, {
+    cookieOptions: sessionCookies(),
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (updates, headers) => {

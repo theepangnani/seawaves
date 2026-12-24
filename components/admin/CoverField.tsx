@@ -2,16 +2,18 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import { uploadCover } from '@/app/admin/(guarded)/programs/actions';
+import { discardCover, uploadCover } from '@/app/admin/(guarded)/programs/actions';
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/icons';
-import { COVER_TYPES, coverProblem, coverUrl } from '@/lib/forms/coverRules';
+import { COVER_TYPES, coverProblem, coverTooSmall, coverUrl } from '@/lib/forms/coverRules';
 
 const FAILED = 'The image was not uploaded. Try again.';
 
 type CoverFieldProps = {
   path: string | null;
+  /** The cover the program has now. Any other upload that is replaced or removed is deleted at once. */
+  saved: string | null;
   error?: string;
   uploading: boolean;
   onUploading: (uploading: boolean) => void;
@@ -19,7 +21,7 @@ type CoverFieldProps = {
 };
 
 /** Uploads as soon as a file is chosen. The program keeps it only when it is saved. */
-export function CoverField({ path, error, uploading, onUploading, onChange }: CoverFieldProps) {
+export function CoverField({ path, saved, error, uploading, onUploading, onChange }: CoverFieldProps) {
   const [problem, setProblem] = useState<string | null>(null);
 
   async function choose(input: HTMLInputElement) {
@@ -27,10 +29,15 @@ export function CoverField({ path, error, uploading, onUploading, onChange }: Co
     if (!file) return;
     setProblem(null);
     onChange(path); // clears an error left by the last save
-    const refused = coverProblem(file) ?? (await upload(file));
+    const refused = coverProblem(file) ?? (await sizeProblem(file)) ?? (await upload(file));
     if (refused) setProblem(refused);
     // Lets the same file be chosen again after a failure.
     input.value = '';
+  }
+
+  /** Best effort: if it fails, the image stays at an address nobody has seen. */
+  function discard() {
+    if (path && path !== saved) discardCover(path).catch(() => {});
   }
 
   async function upload(file: File): Promise<string | null> {
@@ -44,6 +51,7 @@ export function CoverField({ path, error, uploading, onUploading, onChange }: Co
         body: file,
       });
       if (!response.ok) return FAILED;
+      discard();
       onChange(issued.path);
       return null;
     } catch {
@@ -58,7 +66,7 @@ export function CoverField({ path, error, uploading, onUploading, onChange }: Co
       <Field
         label="Cover image"
         optional
-        help="JPG, PNG or WebP, up to 5 MB. 1200 × 630 pixels fits Facebook best. Don’t use a photo that shows who a child is."
+        help="JPG, PNG or WebP, up to 5 MB and at least 1200 × 630 pixels, for Facebook. Don’t use a photo that shows who a child is."
         error={error ?? problem}
       >
         <Input
@@ -78,9 +86,21 @@ export function CoverField({ path, error, uploading, onUploading, onChange }: Co
           <div className="relative aspect-[1200/630] w-full overflow-hidden rounded-md border border-line bg-tint">
             <Image key={path} src={coverUrl(path)} alt="The program’s cover" fill sizes="36rem" className="object-cover" />
           </div>
-          <Button variant="secondary" onClick={() => { setProblem(null); onChange(null); }}>Remove cover image</Button>
+          <Button variant="secondary" onClick={() => { setProblem(null); discard(); onChange(null); }}>Remove cover image</Button>
         </div>
       )}
     </div>
   );
+}
+
+/** Opens the image, so a file that only looks like one by its name is refused too. */
+async function sizeProblem(file: File): Promise<string | null> {
+  try {
+    const image = await createImageBitmap(file);
+    const problem = coverTooSmall(image);
+    image.close();
+    return problem;
+  } catch {
+    return 'This file could not be opened as an image. Choose another one.';
+  }
 }

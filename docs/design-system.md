@@ -58,6 +58,16 @@ Tailwind's own palette and scales are switched off, so only these names work. `b
 | Nothing to show, or failed to load | Says what to do next | `EmptyState`, `tone="error"` | Leave a blank area |
 | Confirm something destructive | Title asks the question, the button repeats the verb. Close button, Esc and backdrop all cancel. | `Dialog` | Use `window.confirm` |
 | Result of an action | Success leaves after 8 s, errors stay | `useToast()` | Use a toast for form errors |
+| A message about something on this page | Stays in place, next to it | `Notice` | Use a toast, or a coloured box of your own |
+| One answer out of a few | Label, help and error included | `RadioGroup` | Wrap it in a `Field`, or preselect an answer |
+| Rows to compare | Hide columns on phones and repeat them under the first one | `Table`, `Th`, `Td`; `Pager` past 50 rows | Let a table scroll sideways |
+| On or off, saved at once | Turning on something risky asks first in a `Dialog` | `Switch` | Use it inside a form with a Save button |
+| Narrow a list | Links, so the result can be shared | `FilterLinks` | Filter with script only |
+| Program in a list | Cover or age colour, state, title, facts | `ProgramCard`, `EnrollBadge` | Build another program card |
+| Last band of a public page | One next step above the footer | `CtaBand` | Repeat a primary action the page already has |
+| Text inside a band or card | Drops the outer margins | `Prose` | Fix margins by hand |
+| Short topics without links | Heavy rule and a heading | `RuledList` | Use cards that look clickable |
+| Photo that may still be missing | 16:9 with a caption | `PhotoSlot` | Show anyone who can be recognised |
 | Navigation | Crest, links, one Menu button below 1024px | `Nav`, `AdminNav` (both `NavBar`) | Build another bar |
 
 A new pattern goes in once, as a new file in `components/ui/`, with a row here.
@@ -72,6 +82,8 @@ A new pattern goes in once, as a new file in `components/ui/`, with a row here.
 | Join when full | Join waitlist | |
 | See the list | See programs | Learn more |
 | Reach the club | Contact us | Get in touch |
+| Ask the club something | Send question | Submit |
+| After enrolling | Enroll another child | |
 | Pass a page on | Share | |
 | Keep edits | Save | Submit, Update |
 | New program | Create program | Add, New |
@@ -85,7 +97,8 @@ A new pattern goes in once, as a new file in `components/ui/`, with a row here.
 | Retry | Try again | |
 | Session | Sign in, Sign out | Log in |
 
-- Statuses: Draft, Open, Closed, Archived. Enrolled, Waitlist, Check age, Cancelled.
+- Program statuses: Draft, Open, Closed, Archived. Parents may also see Full and Deadline passed.
+- Enrollment statuses: Enrolled, Waitlist, Check age, Cancelled.
 - Say "child", not "kid" or "player", when talking to a parent about theirs.
 - Errors say what is wrong and how to fix it. Sentence case everywhere.
 

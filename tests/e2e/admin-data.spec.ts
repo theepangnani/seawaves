@@ -177,7 +177,7 @@ test.describe('as admin', () => {
       { actor: ADMIN_ID, action: 'pii_switch', before: { [SWITCH]: false }, after: { [SWITCH]: true } },
       { actor: ADMIN_ID, action: 'pii_switch', before: { [SWITCH]: true }, after: { [SWITCH]: false } },
     ]);
-    await page.getByRole('link', { name: 'audit log' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'audit log' }).click();
     await expect(page.getByRole('row').filter({ hasText: `Turned on: ${LABEL}` }).first()).toContainText('You');
   });
 
