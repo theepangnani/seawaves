@@ -29,7 +29,7 @@
    - "targeted runs only (no full suite, per user)";
    - mutation-check results;
    - any shared-file change requests.
-8. **Forbidden for stream sessions:** merging to master, deploying, touching production Supabase or Vercel, editing secrets.
+8. **Forbidden for stream sessions:** merging to master, deploying, touching production Supabase or Hostinger, editing secrets.
 9. **UI work uses the `ui-craft` skill.** Every stream that renders a screen invokes it via the Skill tool, in the mode named for that stream:
    - **Design:** S0a, for the design system.
    - **Build:** S1–S5.
@@ -54,7 +54,7 @@
 
 | Wave | When | Streams |
 |---|---|---|
-| Founder pre-work | Dec 23–24 | merge the docs PR; create Supabase, Vercel and Resend accounts; domain |
+| Founder pre-work | Dec 23–24 | merge the docs PR; create Supabase, Hostinger and Resend accounts; domain |
 | Setup | Dec 24 | create `integrate/sw-r1` from `master` |
 | Wave 1 (foundation) | Dec 24–25 | **S0a** app scaffold and shell · **S0b** database schema, RLS, enroll function, seed |
 | Wave 2 (features) | Dec 26–28 | **S1** public content · **S2** admin sign-in and programs · **S3** public programs and Facebook previews · **S4** enrollment and inquiry · **S5** admin data and switches |
@@ -320,18 +320,18 @@
 2. **Founder:** approve the deploy explicitly. Then:
    - `supabase link --project-ref <prod>` → `supabase db push`, migrations only, **no seed**;
    - create the production admin user and run `insert into admins`;
-   - `vercel --prod` from master. Automatic deploys from Git are disabled (see Founder actions).
+   - in Hostinger, set the live Supabase values and choose **Redeploy** (branch `master`). Automatic deployment is off (see Founder actions).
 3. Check after deploy:
    - Run `docs/release-checklist.md`.
    - Create one real program and run it through the Facebook Sharing Debugger.
    - Send a test enrollment and a test inquiry, confirm the committee emails arrive, then delete the test rows.
-4. Point the domain at Vercel, if the DNS is ready.
+4. In Hostinger, choose **Connect domain** and follow its DNS steps. It can take up to 24 hours. Then set `SITE_URL` to the `https://` address, add `SITE_URL/auth/callback` to Supabase's allowed redirect addresses, and redeploy.
 5. **Founder:** share the first program on Facebook.
 
 ---
 
 ## §5 Rollback
-- **Vercel:** promote the previous deployment (instant).
+- **Hostinger:** Deployments → **Roll back**, and pick the earlier deployment. It keeps up to 2, and clears the CDN cache.
 - **Database:** Release 1 is the first migration, so there's no earlier data to protect. If later migrations fail, add a forward fix as a new migration; never edit an applied one.
 - **Kill switch for personal data:** all switches off in admin. It takes effect on the next request because pages are never cached.
 
@@ -357,7 +357,7 @@ Epic **#1** · Docs PR **#10** · Streams: **#2** S0a · **#3** S0b · **#4** S1
 ### 1. Run order
 
 ```
-FOUNDER: merge docs PR #10  +  create Supabase/Vercel/Resend accounts, put secrets in Vercel
+FOUNDER: merge docs PR #10  +  create Supabase/Hostinger/Resend accounts, put secrets in Hostinger
    │
    ▼
 SETUP  (create integrate/sw-r1 from origin/master)
@@ -402,9 +402,14 @@ TEST WALK-THROUGH (read-only, any time after deploy; can also run against the pr
 ### 3. Founder-only actions
 1. **Merge docs PR #10.**
 2. **Create a Supabase project** (production). Disable public sign-ups in Auth settings. Copy the URL, anon key and service-role key.
-3. **Create a Vercel project** linked to the repo. **Turn off automatic Git deploys** for production *and* preview: Project → Settings → Git → Ignored Build Step → `exit 0`. Then nothing deploys without `vercel --prod`.
+3. **Buy a Hostinger web or cloud plan** (not a VPS), then set up a **test copy** first:
+   - Connecting the GitHub repo puts the site online at once, and again on every push. So give it a **test** Supabase project with made-up data and a temporary Hostinger address, never the live one.
+   - Choose branch `master`, Next.js and Node.js 24.
+   - Straight after the first deployment, choose **Auto-deployment → Turn off auto-deployment**, and **⋮ → Turn off pull request previews**.
+   - Run the "Hostinger test copy" section of `docs/release-checklist.md`. If a private page is ever cached, don't launch there.
+   - The money-back period is 30 days, so test soon after buying. A `.ca` domain is not refundable.
 4. **Create a Resend account.** Verify the sending domain (SPF/DKIM/DMARC) once the domain exists; until then use the test sender.
-5. **Secrets:** add every env var from design §4 in Vercel. Keep `.env.local` only on your machine.
+5. **Secrets:** add every env var from design §4 in Hostinger. Keep `.env.local` only on your machine.
 6. **Domain and committee mailbox:** register them, then set `COMMITTEE_EMAIL` and `EMAIL_FROM`.
 7. **Content:** approve the tightened copy in S1's PR (`{/* COPY: pending owner approval */}` (MDX does not accept HTML comments) markers). Supply the launch photos (non-identifiable only), the club's registered legal name and the privacy contact.
 8. **Merge stream PRs into `integrate/sw-r1`** after review. Stream sessions don't merge their own PRs; you say "merge" per PR.
@@ -449,7 +454,7 @@ Traps:
 
 UI: invoke the ui-craft skill (Skill tool, skill "ui-craft") in DESIGN mode FIRST: plan §2 S0a step 0. That means 2–3 directions via bencium (recommend one, record it in docs/design-system.md), DTCG tokens in design/tokens/seawaves.tokens.json feeding the CSS vars and Tailwind theme, the components/ui/* shared components with all states, the action vocabulary, scripts/shots.ts, a /styleguide route (404 in production), and the ui-craft project file ~/.claude/skills/ui-craft/projects/seawaves.md. Run the visual loop on /styleguide (390 + 1280, light only) and put the screenshots + axe results in the PR body.
 Tests: targeted tests + the mutation checks named in the plan for S0a, plus npm run lint, typecheck and build. Paste the Rule 3 and Rule 4 output and mutation results in the PR body.
-Forbidden: no master merge, no deploy, no production Supabase/Vercel, no secrets edits. Stop after opening the PR and give me the URL.
+Forbidden: no master merge, no deploy, no production Supabase/Hostinger, no secrets edits. Stop after opening the PR and give me the URL.
 ```
 
 #### S0b #3: Supabase schema, RLS, enroll function, seed, pgTAP
@@ -636,16 +641,16 @@ Deploy Seawaves Release 1 to production. I have explicitly approved this deploy.
 (Do NOT use the /deploy skill: it's for a different project.)
 
 1. Confirm the integration PR is merged to master and that master @ <sha> is what you'll deploy. If not, STOP.
-2. Confirm Vercel automatic Git deploys are disabled (Ignored Build Step) and that all env vars from design §4 exist in Vercel production (names only; never print values). If anything is missing, STOP and list it.
+2. Confirm with me that the Hostinger test copy passed, that automatic deployment and pull request previews are off, and that all env vars from design §4 are set in Hostinger for the live Supabase project (names only; never print values). If anything is missing, STOP and list it.
 3. STOP and show me: the migration list for `supabase db push` against the production project ref. Wait for my "go".
 4. supabase link --project-ref <prod>; supabase db push (migrations only, NO seed).
-5. vercel --prod from a clean checkout of master. Monitor the build to completion and report the URL.
+5. Ask me to choose Redeploy in Hostinger (branch master). Follow the build log with me to completion and report the URL.
 6. Run docs/release-checklist.md:
    - page-source check with all switches off;
    - Facebook Sharing Debugger on one real program;
    - one test enrollment and one test inquiry, confirm committee emails, then delete the test rows via admin.
    Report pass/fail per item.
-7. If any check fails: do NOT redeploy. Diagnose, report, and wait for me (global Deployment rule 2). Rollback = promote the previous Vercel deployment, only with my approval.
+7. If any check fails: do NOT redeploy. Diagnose, report, and wait for me (global Deployment rule 2). Rollback = Deployments → Roll back in Hostinger, only with my approval.
 Model: Opus.
 STOP after reporting. Domain/DNS switch-over and sharing on Facebook are founder actions.
 ```

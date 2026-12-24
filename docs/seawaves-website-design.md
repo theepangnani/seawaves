@@ -11,7 +11,7 @@
               Facebook crawler / parents (mobile)
                           │  HTTPS
                           ▼
-   ┌──────────────────── Vercel ────────────────────┐
+   ┌────────── Hostinger (managed Node.js) ─────────┐
    │  Next.js (App Router, TypeScript)              │
    │   • Public pages   (content in /content/*.mdx) │
    │   • /programs, /programs/[slug]  (SSR, dynamic)│
@@ -36,7 +36,7 @@
    - Tables an anonymous visitor can read contain **no personal information at all**.
    - Personal information lives only in tables that have **no anonymous access** under the row-level security (RLS) rules.
    - So even the public `anon` key, which is visible in the browser by design, can't reach it.
-3. **No caching on pages that can show personal information.** Program pages are rendered fresh on every request (`dynamic = 'force-dynamic'`). Turning a switch off therefore takes effect at once, with no risk of stale cached pages. Traffic is low (under 1,000 visits a day), so the cost is negligible.
+3. **No caching on pages that can show personal information.** Program pages are rendered fresh on every request (`dynamic = 'force-dynamic'`). Turning a switch off therefore takes effect at once, with no risk of stale cached pages. Traffic is low (under 1,000 visits a day), so the cost is negligible. Every page and API answer is also sent as `no-store`, so Hostinger's CDN keeps no copy (`next.config.ts`).
 4. **All writes go through server actions** using the service-role key, after validation and rate limiting. Visitors are never given direct insert rights in RLS.
 
 ---
@@ -304,7 +304,7 @@ export type PublicProgram = {
 | `IP_HASH_SALT` | server | rate-limit hashing |
 | `PARENT_EMAILS_ENABLED` | server | fallback switch for parent emails |
 
-- **Production:** stored in Vercel project env vars.
+- **Production:** entered in the website's build settings at Hostinger. A changed `NEXT_PUBLIC_` value needs a redeploy; the others need a restart.
 - **Local:** `.env.local`, git-ignored, with `.env.example` committed.
 
 ---
@@ -348,7 +348,10 @@ export type PublicProgram = {
 
 | Decision | Alternatives | Why |
 |---|---|---|
-| Next.js + Supabase on Vercel | Wix/Squarespace; TeamSnap; FastAPI + React on Cloud Run (the owner's other stack) | server rendering for Facebook previews, managed sign-in, RLS and storage, free tier, and Release 2 extends it without a rebuild. Cloud Run + FastAPI would mean more setup than the Dec 31 deadline allows |
+| Next.js + Supabase | Wix/Squarespace; TeamSnap; FastAPI + React on Cloud Run (the owner's other stack) | server rendering for Facebook previews, managed sign-in, RLS and storage, free tier, and Release 2 extends it without a rebuild. Cloud Run + FastAPI would mean more setup than the Dec 31 deadline allows |
+| Hostinger managed Node.js hosting (decided 2026-12-24, #26) | Vercel, the original choice; a VPS | the owner's choice, and it costs less than a paid Vercel plan. Vercel's free plan is for personal or non-commercial use, which may not cover a club that charges fees. A VPS would leave server security to the club |
+| Supabase stays | Hostinger's MySQL | MySQL has no row-level security, sign-in or file storage, so the protection of family data would have to be rebuilt |
+| Build with webpack | Turbopack, the Next.js default | Hostinger's build servers lack a system library that Turbopack needs from Next.js 16.3.3 on |
 | Force-dynamic rendering | ISR/static with on-demand revalidation | guarantees a switch change takes effect at once; traffic is low |
 | Writes only through server actions | anon insert via RLS | one validation and rate-limit choke point; smaller attack surface |
 | Content in MDX in the repo | headless CMS | the owner is technical; zero extra services; Release 1 speed |
@@ -358,7 +361,7 @@ export type PublicProgram = {
 ---
 
 ## 8. Open items carried forward
-1. Domain and committee mailbox, owned by the site owner. Fallback: `*.vercel.app` and Resend's test domain.
+1. Domain and committee mailbox, owned by the site owner. Fallback: Hostinger's temporary address and Resend's test domain.
 2. The club's registered legal name and privacy contact, for the footer and privacy page.
 3. Approval of the tightened copy, and choice of launch photos.
 4. The repo `seawaves` must exist before Gate 3.5 (GitHub issues).

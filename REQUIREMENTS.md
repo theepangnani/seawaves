@@ -25,4 +25,6 @@ This is an index with status for each feature, not a copy of the PRD.
 
 **Platform privacy invariant:** no personal information is public unless its site-wide switch is on. Identifiable photos of children also need per-child photo consent.
 
+**Hosting:** Hostinger for the website, Supabase for the database, sign-in and photos (#26).
+
 **Docs:** [PRD](docs/seawaves-website-prd.md) · [Design](docs/seawaves-website-design.md) · [Implementation plan](docs/seawaves-website-impl-plan.md)
