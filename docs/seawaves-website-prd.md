@@ -248,7 +248,7 @@ Children's personal information is protected by default. Nothing that identifies
 ### Technology Stack
 - Next.js (App Router, server-rendered program pages) with TypeScript, styled with Tailwind CSS.
 - Supabase (Postgres with row-level security, sign-in and storage), using the free tier.
-- Hosted on Vercel (free or hobby tier). GitHub repo: private `seawaves`, default branch `master`.
+- Hosted on Hostinger's managed Node.js hosting (changed from Vercel on 2026-12-24, #26). GitHub repo: private `seawaves`, default branch `master`.
 - Browsers: the current versions of Chrome, Safari (iOS and macOS), Edge and Firefox.
 
 ---
@@ -285,11 +285,11 @@ SW-09 parent accounts · SW-10 coach accounts · SW-11 moderated photo uploads �
 |---|---|---|---|
 | Dec 31 deadline slips over the holidays | High | High | Cut scope in this order: the SW-06 dashboard counts, then the share button, then waitlist status. Never cut SW-07 or SW-08. Start content, photos and domain today. |
 | Personal information leaks through page source or the API | Medium | High | Fields left out on the server, database access rules, the automated leak test in CI, and a manual page-source check before launch. |
-| Content, photos or domain not ready (depends on the owner) | High | Medium | Placeholder text that has been approved, a default image of non-identifiable action shots, and a temporary `*.vercel.app` address if DNS is late. |
+| Content, photos or domain not ready (depends on the owner) | High | Medium | Placeholder text that has been approved, a default image of non-identifiable action shots, and a temporary Hostinger address if DNS is late. |
 | Facebook preview cached wrong or blank | Medium | Medium | Server-side preview tags, a 1200×630 image, and re-scraping through the Sharing Debugger after edits. |
 | Enrollment spam | Medium | Low | Honeypot field, rate limit, and admin Cancel status. |
 | Notification emails land in spam | Medium | Medium | Email-authentication records (SPF, DKIM, DMARC) on the sending domain, and enrollments stored even if the email fails. |
-| Free-tier limits | Low | Low | Expected volumes are far below them; monitor the Supabase and Vercel dashboards. |
+| Free-tier limits | Low | Low | Expected volumes are far below them; monitor the Supabase and Resend dashboards. |
 
 ---
 
@@ -298,7 +298,7 @@ SW-09 parent accounts · SW-10 coach accounts · SW-11 moderated photo uploads �
 **Dependencies (owner: site owner)**
 - Register a domain and set up the committee mailbox. Both still open.
 - Create the private GitHub repo `seawaves`.
-- Create Supabase and Vercel projects and an email-provider account, and supply their keys (secrets).
+- Create a Supabase project, a Hostinger plan and an email-provider account, and supply their keys (secrets).
 - Approve the tightened copy, and choose the launch photos, which must be non-identifiable.
 - The club's registered legal name for the footer, and the privacy-notice contact person.
 
