@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { publicTargets } from './helpers/routes';
 
 test('the styleguide is not served in production', async ({ request }) => {
   expect((await request.get('/styleguide')).status()).toBe(404);
@@ -22,4 +23,13 @@ test('the phone menu opens, and Escape closes it and returns focus', async ({ pa
   await page.keyboard.press('Escape');
   await expect(page.getByRole('link', { name: 'Teams & Seasons' })).toBeHidden();
   await expect(menu).toBeFocused();
+});
+
+test('no page or API answer may be kept in a cache, and versioned files may', async ({ request }) => {
+  const pages = publicTargets().filter(({ isPage }) => isPage).map(({ path }) => path);
+  for (const path of [...pages, '/admin', '/admin/login', '/api/admin/enrollments.csv']) {
+    expect((await request.get(path)).headers()['cache-control'], path).toContain('no-store');
+  }
+  const script = (await (await request.get('/')).text()).match(/\/_next\/static\/[^"\\]+\.js/)![0];
+  expect((await request.get(script)).headers()['cache-control']).toContain('immutable');
 });

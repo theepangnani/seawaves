@@ -34,10 +34,10 @@ export async function rateLimit(bucket: string, limit: number, windowSec: number
   }
 }
 
-/** Vercel sets these headers itself and overwrites anything the visitor sends. */
+/** The host's proxy sets X-Real-IP, and adds the last X-Forwarded-For entry. A visitor can fake the earlier ones. */
 function clientIp(requestHeaders: Headers): string {
-  return requestHeaders.get('x-vercel-forwarded-for')?.split(',')[0].trim()
-    || requestHeaders.get('x-forwarded-for')?.split(',')[0].trim()
+  return requestHeaders.get('x-real-ip')?.trim()
+    || requestHeaders.get('x-forwarded-for')?.split(',').at(-1)?.trim()
     || 'unknown';
 }
 
