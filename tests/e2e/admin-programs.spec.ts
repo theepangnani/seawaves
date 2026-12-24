@@ -299,6 +299,8 @@ test.describe('programs', () => {
     expect(await publicRead()).toEqual([]);
     expect((await publicPage.goto(`/programs/${slug}`))?.status()).toBe(404);
     await page.getByRole('button', { name: 'Move to drafts' }).click();
+    // The message comes after the audit row; the status alone can be seen before it.
+    await dismissed(page, 'Program moved back to drafts');
     await expect.poll(async () => (await program(slug)).status).toBe('draft');
 
     const log = await auditOf(draft.id);
