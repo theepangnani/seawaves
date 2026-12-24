@@ -12,7 +12,8 @@ import { rateLimit } from '@/lib/forms/rateLimit';
 const PRIVACY_NOTICE_VERSION = '2026-12-v1';
 
 const CLOSED = { text: 'Enrollment closed — contact us', contact: true };
-const DUPLICATE = { text: 'This child is already enrolled', contact: true };
+// Doesn't confirm it: anyone who knows a child's name and birth date could ask.
+const DUPLICATE = { text: 'We may already have this enrollment. Contact us to check.', contact: true };
 const FAILED = { text: "We couldn't save your enrollment. Try again in a few minutes, or contact us.", contact: true };
 
 /**
@@ -84,6 +85,8 @@ export async function enrollAction(_previous: FormState, formData: FormData): Pr
       childDob: input.childDob,
       hasMedicalNotes: input.medicalNotes !== '',
       today: clubToday(),
+      status,
+      ageFlag: enrollment.age_flag,
     })),
     parentEmailsEnabled()
       ? sendToParent(input.parentEmail, () => parentConfirmation({

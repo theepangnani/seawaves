@@ -83,7 +83,7 @@
 - `public/logo.png`, `public/og-default.jpg`
 - `.github/workflows/ci.yml`
 - **Design system:** `design/tokens/seawaves.tokens.json`, `docs/design-system.md`, `scripts/shots.ts`
-- **Outside the repo:** the ui-craft project file `C:\Users\tgnan\.claude\skills\ui-craft\projects\seawaves.md`
+- **Outside the repo:** the ui-craft project file `~/.claude/skills/ui-craft/projects/seawaves.md`
 
 **Work:**
 0. **Design system first, using `ui-craft` in Design mode.** The project has none, so ui-craft Step 0 makes this the first deliverable.
@@ -234,7 +234,7 @@
 **Work:**
 1. Enrollment form with every PRD SW-04 field, a hidden honeypot field, a required privacy checkbox (with the notice version) and per-child photo consent.
 2. `enrollAction`: honeypot check → `rateLimit('enroll', 5, 600)` → zod validation → `enroll` function → emails (committee: medical yes/no only; parent: only if `PARENT_EMAILS_ENABLED`) → write `*_notified_at` or `notify_error` → redirect to `/done?status=`.
-3. Error mapping: `ENROLL_CLOSED` → "Enrollment closed — contact us"; `unique_violation` → "This child is already enrolled"; age flag → a warning on the done page.
+3. Error mapping: `ENROLL_CLOSED` → "Enrollment closed — contact us"; `unique_violation` → "We may already have this enrollment. Contact us to check."; age flag → a warning on the done page.
 4. `InquiryForm` and `inquireAction`: same pattern; inquiry stored, committee emailed, "We'll contact you within 24 hours."
 
 **Tests:**
@@ -349,7 +349,7 @@
 
 ## Parallel execution plan and session prompts
 
-Repo: `theepangnani/seawaves` (private, default branch `master`) · Local checkout: `C:\dev\seawaves`
+Repo: `theepangnani/seawaves` (default branch `master`)
 Epic **#1** · Docs PR **#10** · Streams: **#2** S0a · **#3** S0b · **#4** S1 · **#5** S2 · **#6** S3 · **#7** S4 · **#8** S5 · **#9** S6
 
 > `/dev` is a skill only the user can invoke (`disable-model-invocation: true`). Paste these prompts into a new Claude Code session yourself; a session can't start `/dev` on its own.
@@ -419,7 +419,7 @@ TEST WALK-THROUGH (read-only, any time after deploy; can also run against the pr
 #### Setup
 ```
 Set up the integration branch for Seawaves Release 1 (epic #1) in repo theepangnani/seawaves.
-Local checkout: C:\dev\seawaves. Do NOT modify the main working directory's files.
+Do NOT modify the main working directory's files.
 
 1. git fetch origin. Confirm docs PR #10 is merged (gh pr view 10 -R theepangnani/seawaves --json state). If not merged, STOP and tell me.
 2. Rule 3b: check whether a local or remote integrate/sw-r1 already exists; if it exists and differs from origin, STOP and report.
@@ -444,10 +444,10 @@ Traps:
 - getPiiSettings() is never cached.
 - Add the ESLint no-restricted-imports guard (app/(public)/** and app/programs/** may not import lib/db/*).
 - Don't create supabase/ files (S0b owns them).
-- The logo source is C:\Users\tgnan\OneDrive\Theepan\Projects\seawaves\seawaves new logo with est 2023.png. Copy it to public/logo.png.
+- The logo source is the owner's file seawaves new logo with est 2023.png. Copy it to public/logo.png.
 - No real secrets in the repo; commit .env.example only.
 
-UI: invoke the ui-craft skill (Skill tool, skill "ui-craft") in DESIGN mode FIRST: plan §2 S0a step 0. That means 2–3 directions via bencium (recommend one, record it in docs/design-system.md), DTCG tokens in design/tokens/seawaves.tokens.json feeding the CSS vars and Tailwind theme, the components/ui/* shared components with all states, the action vocabulary, scripts/shots.ts, a /styleguide route (404 in production), and the ui-craft project file C:\Users\tgnan\.claude\skills\ui-craft\projects\seawaves.md. Run the visual loop on /styleguide (390 + 1280, light only) and put the screenshots + axe results in the PR body.
+UI: invoke the ui-craft skill (Skill tool, skill "ui-craft") in DESIGN mode FIRST: plan §2 S0a step 0. That means 2–3 directions via bencium (recommend one, record it in docs/design-system.md), DTCG tokens in design/tokens/seawaves.tokens.json feeding the CSS vars and Tailwind theme, the components/ui/* shared components with all states, the action vocabulary, scripts/shots.ts, a /styleguide route (404 in production), and the ui-craft project file ~/.claude/skills/ui-craft/projects/seawaves.md. Run the visual loop on /styleguide (390 + 1280, light only) and put the screenshots + axe results in the PR body.
 Tests: targeted tests + the mutation checks named in the plan for S0a, plus npm run lint, typecheck and build. Paste the Rule 3 and Rule 4 output and mutation results in the PR body.
 Forbidden: no master merge, no deploy, no production Supabase/Vercel, no secrets edits. Stop after opening the PR and give me the URL.
 ```
@@ -480,7 +480,7 @@ Forbidden: no master merge, no deploy, no production, no supabase link/db push. 
 /dev 4
 
 Feature SW-01, stream S1: public content pages (home and wave hero, About, Workshops, Events 2023–25, Teams & Seasons, Contact layout, Privacy notice) in MDX.
-Repo theepangnani/seawaves. Implement docs/seawaves-website-impl-plan.md §2 "S1" exactly, under §0. Design refs: §3, §3.6. Source copy: C:\Users\tgnan\OneDrive\Theepan\Projects\seawaves\SEAWAVES WEBSITE IDEAS.docx (tighten it, fix typos, keep the meaning; mark <!-- COPY: pending owner approval -->).
+Repo theepangnani/seawaves. Implement docs/seawaves-website-impl-plan.md §2 "S1" exactly, under §0. Design refs: §3, §3.6. Source copy: the owner's file SEAWAVES WEBSITE IDEAS.docx (tighten it, fix typos, keep the meaning; mark <!-- COPY: pending owner approval -->).
 
 Precondition: S0a #2 and S0b #3 are MERGED into integrate/sw-r1. If not, STOP.
 Branch: feat/4-s1-content, OFF integrate/sw-r1 after the Rule 3b check. PR INTO integrate/sw-r1, never master.
