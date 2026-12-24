@@ -316,8 +316,8 @@ SW-09 parent accounts · SW-10 coach accounts · SW-11 moderated photo uploads �
 - **RLS:** row-level security, Postgres rules that limit which rows a role can read or write.
 
 ### References
-- Ideas doc: `C:\Users\tgnan\OneDrive\Theepan\Projects\seawaves\SEAWAVES WEBSITE IDEAS.docx`
-- Logo: `C:\Users\tgnan\OneDrive\Theepan\Projects\seawaves\seawaves new logo with est 2023.png`
+- Ideas doc: `SEAWAVES WEBSITE IDEAS.docx` (kept by the owner, not in this repo)
+- Logo: `seawaves new logo with est 2023.png` (kept by the owner, not in this repo)
 - Facebook Sharing Debugger: https://developers.facebook.com/tools/debug/
 
 ---
