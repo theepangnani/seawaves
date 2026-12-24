@@ -47,9 +47,12 @@ async function askForLink(page: Page, email: string) {
 const messagesTo = async (email: string): Promise<{ ID: string }[]> =>
   (await (await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:"${email}"`)}`)).json()).messages;
 
+/** Auth skips a second email to the same person within a second. */
+const pause = () => new Promise((done) => setTimeout(done, 1500));
+
 /** Asks for a link and returns the one that arrives, never an earlier one. */
 async function newLink(page: Page, email: string): Promise<string> {
-  await new Promise((done) => setTimeout(done, 1500)); // Auth skips a second email within a second.
+  await pause();
   const before = new Set((await messagesTo(email)).map(({ ID }) => ID));
   await askForLink(page, email);
   let id = '';
@@ -136,6 +139,7 @@ test.describe('sign-in', () => {
   });
 
   test('the answer is the same for an admin and a stranger, and no user is created', async ({ browser }) => {
+    await pause();
     const mailed = (await messagesTo(ADMIN)).length;
     const seen: { status: number; text: string; cookies: string[] }[] = [];
     for (const email of [ADMIN, STRANGER]) {
