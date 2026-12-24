@@ -103,7 +103,7 @@ Children's personal information is protected by default. Nothing that identifies
   - optional coach names;
   - status: Draft, Open, Closed or Archived.
 - [ ] Draft and Archived programs are not visible to the public (404 page).
-- [ ] Only signed-in admins can create or edit programs; all others get a 401 or 403 error.
+- [ ] Only signed-in admins can create or edit programs; all others get a 404 page, which doesn't reveal that the admin area exists.
 - [ ] A cover image that is missing or not an image is rejected with a clear message. Uploads are limited to JPG, PNG or WebP files of 5 MB or less.
 
 ### Story 3 (SW-03): Share a program on Facebook
@@ -135,7 +135,7 @@ Children's personal information is protected by default. Nothing that identifies
 - [ ] **Edge cases:**
   - Program Closed, Archived or past its deadline: the form is hidden and the page shows "Enrollment closed — contact us".
   - Program at capacity: further enrollments are stored with status **Waitlist**, and the page shows "Full — join waitlist".
-  - Same child (first name, last name and birth date) enrolling twice in the same program: the second attempt is rejected with "This child is already enrolled".
+  - Same child (first name, last name and birth date) enrolling twice in the same program: the second attempt is rejected with "We may already have this enrollment. Contact us to check." (it doesn't confirm outright that a child is enrolled).
   - Child's birth date outside the program's birth-year range: a warning is shown, but enrollment is allowed and flagged for admin review.
 - [ ] Bots are blocked by a hidden honeypot field plus a rate limit (5 submissions per IP per 10 minutes). If the email fails to send, the enrollment is still stored and the failure is logged.
 
@@ -316,8 +316,8 @@ SW-09 parent accounts · SW-10 coach accounts · SW-11 moderated photo uploads �
 - **RLS:** row-level security, Postgres rules that limit which rows a role can read or write.
 
 ### References
-- Ideas doc: `C:\Users\tgnan\OneDrive\Theepan\Projects\seawaves\SEAWAVES WEBSITE IDEAS.docx`
-- Logo: `C:\Users\tgnan\OneDrive\Theepan\Projects\seawaves\seawaves new logo with est 2023.png`
+- Ideas doc: `SEAWAVES WEBSITE IDEAS.docx` (kept by the owner, not in this repo)
+- Logo: `seawaves new logo with est 2023.png` (kept by the owner, not in this repo)
 - Facebook Sharing Debugger: https://developers.facebook.com/tools/debug/
 
 ---

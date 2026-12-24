@@ -1,0 +1,46 @@
+import { CtaBand } from '@/components/ui/CtaBand';
+import { Prose } from '@/components/ui/Prose';
+import { RuledList } from '@/components/ui/RuledList';
+import { Seasons } from '@/components/ui/Seasons';
+import { Section } from '@/components/ui/Section';
+
+{/* COPY: pending owner approval */}
+
+<Section surface="tint">
+  <div className="grid gap-6 lg:grid-cols-2">
+    <h2 className="text-2xl sm:text-3xl">In the sea, the waves never stop coming</h2>
+    <Prose>
+      That is where our name comes from. As a club and as individual players, we keep coming up, keep progressing and never give up.
+
+      Seawaves Academy is a non-profit. We are committed to giving every child quality soccer training and a safe place to play and be active.
+
+      [About Seawaves](/about)
+    </Prose>
+  </div>
+</Section>
+
+<Section title="Two seasons, three age groups" surface="navy">
+  <Seasons />
+  <Prose>
+    Under 9, Under 13 and Under 16 each have a rep team and a development group. Players train in development, then try out for the rep team when they are ready.
+
+    [Teams and seasons](/teams)
+  </Prose>
+</Section>
+
+<Section title="Skills for off the field, too" intro="Workshops that teach day-to-day skills children can use as they grow older.">
+  <RuledList
+    items={[
+      { title: 'Financial literacy' },
+      { title: 'Arts and crafts' },
+      { title: 'Painting' },
+      { title: 'Active games' },
+    ]}
+  />
+
+  [Workshops](/workshops)
+</Section>
+
+<CtaBand title="Join the Seawaves family" href="/contact" action="Contact us" variant="secondary">
+  Send us your question and we will contact you within 24 hours.
+</CtaBand>
