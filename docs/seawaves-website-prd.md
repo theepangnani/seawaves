@@ -135,7 +135,7 @@ Children's personal information is protected by default. Nothing that identifies
 - [ ] **Edge cases:**
   - Program Closed, Archived or past its deadline: the form is hidden and the page shows "Enrollment closed — contact us".
   - Program at capacity: further enrollments are stored with status **Waitlist**, and the page shows "Full — join waitlist".
-  - Same child (first name, last name and birth date) enrolling twice in the same program: the second attempt is rejected with "This child is already enrolled".
+  - Same child (first name, last name and birth date) enrolling twice in the same program: the second attempt is rejected with "We may already have this enrollment. Contact us to check." (it doesn't confirm outright that a child is enrolled).
   - Child's birth date outside the program's birth-year range: a warning is shown, but enrollment is allowed and flagged for admin review.
 - [ ] Bots are blocked by a hidden honeypot field plus a rate limit (5 submissions per IP per 10 minutes). If the email fails to send, the enrollment is still stored and the failure is logged.
 

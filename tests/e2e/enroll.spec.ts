@@ -75,7 +75,7 @@ test('the same child is refused, and the form keeps what was typed', async ({ pa
   await expect(page).toHaveURL(/done/);
   await fill(page, 's4-open', 'zzleak_s4_TWICE');
   await submit(page);
-  await expect(message(page)).toContainText('This child is already enrolled');
+  await expect(message(page)).toContainText('We may already have this enrollment');
   await expect(message(page)).toBeFocused();
   await expect(page.getByLabel('Medical notes')).toHaveValue('ZZLEAK_S4_MEDICAL');
   await expect(page.getByRole('radio', { name: 'No' })).toBeChecked();
@@ -128,7 +128,7 @@ test('the sixth submission in ten minutes is refused', async ({ page }) => {
   const answered = () => page.waitForResponse((response) => response.request().method() === 'POST');
   for (let attempt = 2; attempt <= 5; attempt++) {
     await Promise.all([answered(), submit(page)]);
-    await expect(message(page)).toContainText('This child is already enrolled');
+    await expect(message(page)).toContainText('We may already have this enrollment');
     await expect(page.locator('button[type=submit]')).toHaveText('Enroll now');
   }
   // A new child: only the limit can stop this one.
