@@ -33,7 +33,7 @@ export default async function PrivacyPage() {
           <LoadError what="the switches" />
         )}
         <p>
-          Every change is recorded in the <Link href="/admin/audit" className="text-link hover:text-link-hover">audit log</Link>.
+          Every change is recorded in the <Link href="/admin/audit" className="text-link underline hover:text-link-hover">audit log</Link>.
         </p>
       </Section>
     </>

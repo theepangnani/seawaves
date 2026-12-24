@@ -42,7 +42,7 @@ export default async function EnrollmentPage({ params }: PageProps<'/admin/enrol
     <>
       <PageHeader title={enrollment.child} intro={enrollment.program.name} status={<StatusBadge status={enrollment.status} />} />
       <Section>
-        <p><Link href="/admin/enrollments" className="inline-flex min-h-11 items-center text-link hover:text-link-hover">All enrollments</Link></p>
+        <p><Link href="/admin/enrollments" className="inline-flex min-h-11 items-center text-link underline hover:text-link-hover">All enrollments</Link></p>
         <div className="grid items-start gap-10 lg:grid-cols-2">
           <StatusForm key={enrollment.status} id={enrollment.id} status={enrollment.status} places={enrollment.places} ageFlag={enrollment.ageFlag} />
           <div className="grid gap-10">
@@ -92,5 +92,5 @@ function Detail({ term, children }: { term: string; children: ReactNode }) {
 }
 
 function ContactLink({ href, children }: { href: string; children: ReactNode }) {
-  return <a href={href} className="inline-flex min-h-6 items-center text-link hover:text-link-hover">{children}</a>;
+  return <a href={href} className="inline-flex min-h-6 items-center text-link underline hover:text-link-hover">{children}</a>;
 }

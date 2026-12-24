@@ -68,7 +68,7 @@ async function Enrollments({ filter }: { filter: Filter }) {
             {ENROLLMENT_STATUSES.map((value) => <option key={value} value={value}>{STATUS_LABELS[value]}</option>)}
           </Select>
         </Field>
-        <Button type="submit" variant={program ? 'secondary' : 'primary'}>Show</Button>
+        <Button type="submit" variant={program ? 'secondary' : 'primary'} className="sm:mb-1">Show</Button>
       </Form>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -111,7 +111,7 @@ async function Enrollments({ filter }: { filter: Filter }) {
             {list.items.map((item) => (
               <tr key={item.id}>
                 <Td>
-                  <Link href={`/admin/enrollments/${item.id}`} className="inline-flex min-h-6 items-center font-semibold text-link hover:text-link-hover">{item.child}</Link>
+                  <Link href={`/admin/enrollments/${item.id}`} className="inline-flex min-h-6 items-center font-semibold text-link underline hover:text-link-hover">{item.child}</Link>
                   <span className="block text-sm text-ink-muted sm:hidden">{item.program}, {formatDate(item.createdAt)}</span>
                 </Td>
                 <Td className="hidden sm:table-cell">{item.program}</Td>

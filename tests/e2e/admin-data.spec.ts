@@ -36,7 +36,7 @@ test('signed-out visitors get a plain 404 from the export and every page', async
   ];
   for (const path of paths) {
     // A client-side navigation request is answered separately from a page load, and must not leak either.
-    for (const headers of [{}, { RSC: '1' }]) {
+    for (const headers of [{}, { RSC: '1' }] as Record<string, string>[]) {
       const response = await request.get(path, { headers });
       const body = await response.text();
       if (!('RSC' in headers)) expect(response.status(), path).toBe(404);

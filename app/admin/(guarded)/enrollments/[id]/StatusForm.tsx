@@ -5,8 +5,8 @@ import { useAdminAction } from '@/components/admin/useAdminAction';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
+import { Notice } from '@/components/ui/Notice';
 import { Select } from '@/components/ui/Select';
-import { Icon } from '@/components/ui/icons';
 import { ENROLLMENT_STATUSES, filledAfter, placesText, STATUS_LABELS, takesPlace, type EnrollmentStatus, type Places } from '@/lib/admin/shared';
 import { setEnrollmentStatus } from '../actions';
 
@@ -39,10 +39,9 @@ export function StatusForm({ id, status, places, ageFlag }: StatusFormProps) {
         </Field>
         <div aria-live="polite">
           {goesOver && (
-            <p className="flex items-start gap-2 rounded-md bg-warning-tint p-3 font-semibold text-warning">
-              <Icon name="alert" />
-              <span>This program is full. Saving makes it {placesText(after)} places filled.</span>
-            </p>
+            <Notice tone="warning">
+              <p>This program is full. Saving makes it {placesText(after)} places filled.</p>
+            </Notice>
           )}
           {status !== next && takesPlace(status) && !takesPlace(next) && (
             <p className="text-ink-muted">This frees one place. Nobody moves up from the waitlist automatically.</p>

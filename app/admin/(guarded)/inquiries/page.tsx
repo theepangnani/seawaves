@@ -37,7 +37,7 @@ export default async function InquiriesPage({ searchParams }: PageProps<'/admin/
               <option value="contacted">Contacted</option>
             </Select>
           </Field>
-          <Button type="submit" variant="secondary">Show</Button>
+          <Button type="submit" variant="secondary" className="sm:mb-1">Show</Button>
         </Form>
         <Suspense key={`${contacted}-${page}`} fallback={<div className="grid gap-4"><CardSkeleton count={3} label="Loading inquiries" /></div>}>
           <Inquiries contacted={contacted} page={page} userId={userId} />
@@ -79,7 +79,7 @@ async function Inquiries({ contacted, page, userId }: { contacted: boolean; page
                   <h2 className="text-xl wrap-anywhere">{item.name}</h2>
                   <Badge tone="info">{item.ageGroup === 'Not sure' ? 'Age group not sure' : item.ageGroup}</Badge>
                 </div>
-                <a href={`tel:${item.phone.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-11 items-center justify-self-start text-lg font-semibold text-link hover:text-link-hover">{item.phone}</a>
+                <a href={`tel:${item.phone.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-11 items-center justify-self-start text-lg font-semibold text-link underline hover:text-link-hover">{item.phone}</a>
                 <p className="max-w-prose whitespace-pre-wrap wrap-anywhere">{item.question}</p>
                 <p className="text-sm text-ink-muted">
                   Received {formatDateTime(item.createdAt)}

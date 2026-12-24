@@ -19,7 +19,7 @@ export function DashboardCounts() {
   );
 }
 
-const LINK = 'inline-flex min-h-6 items-center text-link hover:text-link-hover';
+const LINK = 'inline-flex min-h-6 items-center text-link underline hover:text-link-hover';
 
 async function Counts() {
   const loaded = await load('dashboard counts', () => getDashboard());
@@ -30,7 +30,10 @@ async function Counts() {
   return (
     <div className={GRID}>
       <Card className="grid content-start gap-3 lg:row-span-2">
-        <h2 className="text-xl">Enrollments per program</h2>
+        <div>
+          <h2 className="text-xl">Enrollments per program</h2>
+          <p className="text-ink-muted">Places filled, open programs first</p>
+        </div>
         {programs.length === 0 ? (
           <p className="text-ink-muted">No open or closed programs yet.</p>
         ) : (
