@@ -1,0 +1,39 @@
+import { CtaBand } from '@/components/ui/CtaBand';
+import { PhotoSlot } from '@/components/ui/PhotoSlot';
+import { Prose } from '@/components/ui/Prose';
+import { Section } from '@/components/ui/Section';
+
+{/* COPY: pending owner approval */}
+{/* PHOTOS: put files in public/images and add src="/images/<file>" alt="<what it shows>" to a slot. Nobody in them may be identifiable. */}
+
+<Section title="Year by year">
+  <div className="grid gap-8 sm:grid-cols-3">
+    <Prose>
+      ### 2023
+
+      <PhotoSlot caption="Where Seawaves started" />
+    </Prose>
+    <Prose>
+      ### 2024
+
+      <PhotoSlot caption="Club events in 2024" />
+    </Prose>
+    <Prose>
+      ### 2025
+
+      <PhotoSlot caption="Club events in 2025" />
+    </Prose>
+  </div>
+</Section>
+
+<Section title="On the field" surface="tint">
+  <div className="grid gap-8 sm:grid-cols-3">
+    <PhotoSlot caption="Indoor futsal house league" />
+    <PhotoSlot caption="Outdoor mid-season" />
+    <PhotoSlot caption="Obstacle course race" />
+  </div>
+</Section>
+
+<CtaBand title="Join the Seawaves family" href="/contact" action="Contact us">
+  Send us your question and we will contact you within 24 hours.
+</CtaBand>

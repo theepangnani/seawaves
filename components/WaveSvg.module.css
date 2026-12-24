@@ -1,0 +1,10 @@
+/* One settling swell of about 4.4 s, never a loop: motion past 5 s would need a pause control (WCAG 2.2.2). */
+@media (prefers-reduced-motion: no-preference) {
+  .layer {
+    animation: settle calc(var(--duration-base) * 20) var(--ease-swell);
+  }
+}
+
+@keyframes settle {
+  from { transform: translateX(var(--from)); }
+}

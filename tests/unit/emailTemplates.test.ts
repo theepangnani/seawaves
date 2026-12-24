@@ -8,8 +8,8 @@ const ESCAPED = '&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;';
 const enrollment = {
   programTitle: 'U9 Learn to Play', parentName: 'ZZLEAK_PARENT', parentEmail: 'zzleak@example.test',
   parentPhone: '416-555-0150', childFirst: 'ZZLEAK_FIRST', childLast: 'ZZLEAK_LAST', childDob: '2019-05-04',
-  hasMedicalNotes: true, today: '2026-12-23',
-};
+  hasMedicalNotes: true, today: '2026-12-23', status: 'enrolled', ageFlag: false,
+} as const;
 
 beforeEach(() => { vi.stubEnv('SITE_URL', 'https://example.test/'); });
 
@@ -25,6 +25,14 @@ test('the committee gets the fields the design lists: age instead of birth date,
   expect(text).toContain('Medical notes: Yes');
   expect(committeeEnrollment({ ...enrollment, hasMedicalNotes: false }).text).toContain('Medical notes: No');
   expect(subject).toBe('New enrollment: U9 Learn to Play');
+});
+
+test('the committee sees who is on the waitlist and whose age to check', () => {
+  const status = (changes: object) => committeeEnrollment({ ...enrollment, ...changes }).text.match(/^Status: (.*)$/m)?.[1];
+  expect(status({})).toBe('Enrolled');
+  expect(status({ ageFlag: true })).toBe('Enrolled, check age');
+  expect(status({ status: 'waitlist' })).toBe('Waitlist');
+  expect(status({ status: 'waitlist', ageFlag: true })).toBe('Waitlist, check age');
 });
 
 test('every value is escaped in the HTML', () => {
