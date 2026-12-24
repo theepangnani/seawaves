@@ -1,12 +1,13 @@
 import { Prose } from '@/components/ui/Prose';
 import { Section } from '@/components/ui/Section';
+import { PRIVACY_NOTICE_VERSION } from '@/lib/privacyNotice';
 
 {/* COPY: pending owner approval. Every fact here must match what the site does (design §2, §3 and §6). */}
-{/* A change in meaning needs a new version: here and in site_settings.privacy_notice_version. */}
+{/* A change in meaning needs a new version, in lib/privacyNotice.ts. */}
 
 <Section width="prose">
   <Prose>
-    Version 2026-12-v1
+    Version {PRIVACY_NOTICE_VERSION}
 
     ## Who we are
 

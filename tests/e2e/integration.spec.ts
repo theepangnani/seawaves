@@ -41,3 +41,30 @@ test('the dashboard counts places and waitlists, and the menu reaches the audit 
   await page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Audit log' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Audit log' })).toBeVisible();
 });
+
+test('a waitlisted child outside the birth years is under Check age, and a failed committee email shows', async ({ page, context, baseURL }) => {
+  await signInAsAdmin(context, baseURL!);
+  await db.from('enrollments').update({ age_flag: true, notify_error: 'committee:resend_500' }).eq('id', fixture!.waiting.id).throwOnError();
+  await db.from('inquiries').update({ notify_error: 'committee:resend_500' }).eq('id', fixture!.inquiry.id).throwOnError();
+
+  await page.goto(`/admin/enrollments?program=${fixture!.program.id}&status=flagged`);
+  const row = page.getByRole('row').filter({ hasText: 'ZZLEAK_TWO' });
+  await expect(row).toContainText('Waitlist');
+  await expect(row).toContainText('Check age');
+  await expect(row).toContainText('Committee not emailed');
+  await expect(page.getByText('ZZLEAK_ONE')).toHaveCount(0);
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+
+  await page.goto('/admin/inquiries');
+  await expect(page.getByRole('listitem').filter({ hasText: fixture!.inquiry.name })).toContainText('Committee not emailed');
+});
+
+test('a cancelled family is not in the coach\'s CSV', async ({ page, context, baseURL }) => {
+  await signInAsAdmin(context, baseURL!);
+  const csv = async () => (await page.request.get(`/api/admin/enrollments.csv?program=${fixture!.program.id}`)).text();
+  expect(await csv()).toContain('ZZLEAK_TWO');
+  await db.from('enrollments').update({ status: 'cancelled' }).eq('id', fixture!.waiting.id).throwOnError();
+  const after = await csv();
+  expect(after).toContain('ZZLEAK_ONE');
+  expect(after).not.toContain('ZZLEAK_TWO');
+});

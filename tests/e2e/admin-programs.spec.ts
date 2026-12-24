@@ -2,6 +2,7 @@ import { expect, test, type Browser, type BrowserContext, type Page, type Reques
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { crc32, deflateSync } from 'node:zlib';
 
 // Needs local Supabase and port 3000: local Auth only lets sign-in links return there.
 // Everything it creates starts with "s2-" and is deleted at the end. Seed rows are not touched.
@@ -16,7 +17,25 @@ const ADMIN = `s2-admin-${run}@example.test`;
 const MEMBER = `s2-member-${run}@example.test`;
 const STRANGER = `s2-stranger-${run}@example.test`;
 const COACH = 'ZZLEAK_S2_COACH';
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+/** A real, plain PNG of that size. */
+function png(width: number, height: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const [length, crc] = [Buffer.alloc(4), Buffer.alloc(4)];
+    length.writeUInt32BE(data.length);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; // bits per pixel, greyscale
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', header), chunk('IDAT', deflateSync(Buffer.alloc((width + 1) * height))), chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+const PNG = png(1200, 630);
 
 const db = createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 const userIds: string[] = [];
@@ -345,6 +364,11 @@ test.describe('programs', () => {
       await expect(page.getByText('Choose a JPG, PNG or WebP image.')).toBeVisible();
     }
 
+    await cover.setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+    await expect(page.getByText('This file could not be opened as an image.')).toBeVisible();
+    await cover.setInputFiles({ name: 'small.png', mimeType: 'image/png', buffer: png(400, 300) });
+    await expect(page.getByText('This image is 400 × 300 pixels. Choose one of at least 1200 × 630.')).toBeVisible();
+
     // Skip the form: the action itself refuses.
     const request = await capture(page, () => cover.setInputFiles({ name: 'ok.png', mimeType: 'image/png', buffer: PNG }));
     const cookie = session.cookies.map(({ name, value }) => `${name}=${value}`).join('; ');
@@ -385,6 +409,19 @@ test.describe('programs', () => {
       await expect(page.getByText('This image did not arrive. Upload it again.')).toBeVisible();
       expect(await program(slug)).toBeNull();
     }
+
+    // One that is uploaded and then removed without saving doesn't stay in the public bucket.
+    const mine = async () => {
+      const { data } = await db.from('audit_log').select('target').in('actor', userIds).eq('action', 'program_cover_issue').order('id', { ascending: false }).limit(1).throwOnError();
+      return data![0].target.replace('program-covers/covers/', '') as string;
+    };
+    const inBucket = async (name: string) => (await db.storage.from('program-covers').list('covers', { search: name })).data?.length;
+    await cover.setInputFiles({ name: 'unsaved.png', mimeType: 'image/png', buffer: PNG });
+    await expect(page.getByRole('img', { name: 'The program’s cover' })).toBeVisible();
+    const unsaved = await mine();
+    expect(await inBucket(unsaved)).toBe(1);
+    await page.getByRole('button', { name: 'Remove cover image' }).click();
+    await expect.poll(() => inBucket(unsaved)).toBe(0);
 
     // A good one is stored, public, and gone from the bucket once it is replaced.
     await cover.setInputFiles({ name: 'ok.png', mimeType: 'image/png', buffer: PNG });

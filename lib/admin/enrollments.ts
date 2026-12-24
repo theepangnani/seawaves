@@ -1,7 +1,7 @@
 import 'server-only';
 import { createSessionClient } from '@/lib/db/session';
 import { allRows, batches, pageOf, rows, type Page } from './query';
-import { PLACE_STATUSES, type EnrollmentStatus, type Places } from './shared';
+import { committeeMissed, PLACE_STATUSES, type EnrollmentStatus, type Places } from './shared';
 
 // Everything here reads as the signed-in admin, so the database checks is_admin() again on every row.
 // Callers still start with requireAdmin().
@@ -35,15 +35,21 @@ export async function findProgram(id: string): Promise<AdminProgram | null> {
 /** For the list. Birth date, contact details and medical notes stay out of it. */
 export type EnrollmentListItem = {
   id: string; child: string; program: string; status: EnrollmentStatus; createdAt: string;
+  /** On the waitlist with a birth year outside the range. The status can't say both. */
+  checkAge: boolean;
+  /** The committee's email failed, so nobody but this list knows. */
+  notEmailed: boolean;
 };
 
 export async function listEnrollments(filter: { program?: string; status?: EnrollmentStatus; page: number }): Promise<Page<EnrollmentListItem>> {
   const db = await createSessionClient();
-  type Row = { id: string; child_first: string; child_last: string; status: EnrollmentStatus; created_at: string; programs: { title: string } };
+  type Row = { id: string; child_first: string; child_last: string; status: EnrollmentStatus; age_flag: boolean; notify_error: string | null; created_at: string; programs: { title: string } };
   const result = await pageOf<Row>(filter.page, (from, to) => {
-    let query = db.from('enrollments').select('id, child_first, child_last, status, created_at, programs(title)', { count: 'exact' });
+    let query = db.from('enrollments').select('id, child_first, child_last, status, age_flag, notify_error, created_at, programs(title)', { count: 'exact' });
     if (filter.program) query = query.eq('program_id', filter.program);
-    if (filter.status) query = query.eq('status', filter.status);
+    // A full program puts a child on the waitlist whatever their age, so those need checking too.
+    if (filter.status === 'flagged') query = query.or('status.eq.flagged,and(status.eq.waitlist,age_flag.is.true)');
+    else if (filter.status) query = query.eq('status', filter.status);
     return query.order('created_at', { ascending: false }).order('id').range(from, to);
   });
   return {
@@ -54,6 +60,8 @@ export async function listEnrollments(filter: { program?: string; status?: Enrol
       program: row.programs.title,
       status: row.status,
       createdAt: row.created_at,
+      checkAge: row.status === 'waitlist' && row.age_flag,
+      notEmailed: committeeMissed(row.notify_error),
     })),
   };
 }
@@ -122,10 +130,11 @@ export type ExportRow = {
   medical_notes: string | null; photo_consent: boolean; created_at: string;
 };
 
+/** For coaches' rosters, so families who cancelled are left out. */
 export async function exportBatches(programId: string): Promise<AsyncGenerator<ExportRow[]>> {
   const db = await createSessionClient();
   return batches<ExportRow>((from, to) => db.from('enrollments').select(
     `status, age_flag, child_first, child_last, child_dob, parent_name, parent_email, parent_phone, emergency_contact,
      medical_notes, photo_consent, created_at`,
-  ).eq('program_id', programId).order('status').order('child_last').order('child_first').order('id').range(from, to));
+  ).eq('program_id', programId).neq('status', 'cancelled').order('status').order('child_last').order('child_first').order('id').range(from, to));
 }

@@ -103,6 +103,8 @@ test.each([
   arrange();
   await expect(enroll()).rejects.toThrow('REDIRECT /programs/s4-unit/enroll/done?status=enrolled');
   expect(payload('update enrollments')).toEqual({ committee_notified_at: null, parent_notified_at: null, notify_error: notifyError });
+  expect(logged()).toContain(JSON.stringify(['Email not sent:', ...notifyError.split(':')]));
+  expect(logged()).not.toContain('ZZLEAK');
 });
 
 test('a failure to record the email still enrolls', async () => {

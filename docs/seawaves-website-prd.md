@@ -103,7 +103,7 @@ Children's personal information is protected by default. Nothing that identifies
   - optional coach names;
   - status: Draft, Open, Closed or Archived.
 - [ ] Draft and Archived programs are not visible to the public (404 page).
-- [ ] Only signed-in admins can create or edit programs; all others get a 401 or 403 error.
+- [ ] Only signed-in admins can create or edit programs; all others get a 404 page, which doesn't reveal that the admin area exists.
 - [ ] A cover image that is missing or not an image is rejected with a clear message. Uploads are limited to JPG, PNG or WebP files of 5 MB or less.
 
 ### Story 3 (SW-03): Share a program on Facebook

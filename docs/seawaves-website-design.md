@@ -107,7 +107,7 @@ create table site_settings (          -- single row; switches are not PII themse
   pii_email boolean not null default false,
   pii_jersey boolean not null default false,
   pii_photos boolean not null default false,
-  privacy_notice_version text not null default '2026-12-v1'
+  privacy_notice_version text not null default '2026-12-v1' -- not read; the version is in lib/privacyNotice.ts
 );
 insert into site_settings default values;
 

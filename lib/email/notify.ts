@@ -9,14 +9,16 @@ type Outcome = { sentAt: string | null; error: string | null };
 
 /** Never throws: the row is already saved, and no email problem may undo that. */
 async function send(who: string, to: string | undefined, content: () => EmailContent): Promise<Outcome> {
+  let code = 'failed';
   try {
     const result = to ? await sendEmail({ to, ...content() }) : { ok: false as const, error: 'not_configured' };
-    return result.ok
-      ? { sentAt: new Date().toISOString(), error: null }
-      : { sentAt: null, error: `${who}:${result.error}` };
+    if (result.ok) return { sentAt: new Date().toISOString(), error: null };
+    code = result.error;
   } catch {
-    return { sentAt: null, error: `${who}:failed` };
+    // Not the error itself: it could quote the message.
   }
+  console.error('Email not sent:', who, code);
+  return { sentAt: null, error: `${who}:${code}` };
 }
 
 export const sendToCommittee = (content: () => EmailContent) => send('committee', process.env.COMMITTEE_EMAIL, content);

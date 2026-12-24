@@ -208,6 +208,7 @@ export function ProgramForm({ program }: { program: AdminProgram | null }) {
         <Group title="Cover and coaches">
           <CoverField
             path={values.cover_path}
+            saved={program?.values.cover_path ?? null}
             error={errors.cover_path}
             uploading={uploading}
             onUploading={setUploading}

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { deleteCover, issueCoverUpload, isUsableCover } from '@/lib/admin/covers';
+import { deleteCover, discardUnusedCover, issueCoverUpload, isUsableCover } from '@/lib/admin/covers';
 import { audit } from '@/lib/audit';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { createSessionClient } from '@/lib/db/session';
@@ -118,6 +118,13 @@ export async function uploadCover(file: { type: string; size: number }): Promise
   const issued = await issueCoverUpload(userId, input.data.type, input.data.size);
   if (!issued) return { ok: false, message: 'The upload could not start. Try again.' };
   return { ok: true, ...issued, previewUrl: coverUrl(issued.path) };
+}
+
+/** The bucket is public, so an image the admin decided against shouldn't stay in it. */
+export async function discardCover(path: string): Promise<void> {
+  await requireAdmin();
+  const input = z.string().max(100).safeParse(path);
+  if (input.success) await discardUnusedCover(input.data);
 }
 
 /** Logs the database's error code only: its message can quote the submitted values. */

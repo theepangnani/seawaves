@@ -78,6 +78,7 @@ async function Inquiries({ contacted, page, userId }: { contacted: boolean; page
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 className="text-xl wrap-anywhere">{item.name}</h2>
                   <Badge tone="info">{item.ageGroup === 'Not sure' ? 'Age group not sure' : item.ageGroup}</Badge>
+                  {item.notEmailed && <Badge tone="warning">Committee not emailed</Badge>}
                 </div>
                 <a href={`tel:${item.phone.replace(/[^\d+]/g, '')}`} className="inline-flex min-h-11 items-center justify-self-start text-lg font-semibold text-link underline hover:text-link-hover">{item.phone}</a>
                 <p className="max-w-prose whitespace-pre-wrap wrap-anywhere">{item.question}</p>
