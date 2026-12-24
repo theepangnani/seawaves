@@ -58,7 +58,7 @@ export default async function EnrollmentPage({ params }: PageProps<'/admin/enrol
             <Group title="Parent">
               <Detail term="Name">{enrollment.parentName}</Detail>
               <Detail term="Phone"><ContactLink href={`tel:${enrollment.parentPhone.replace(/[^\d+]/g, '')}`}>{enrollment.parentPhone}</ContactLink></Detail>
-              <Detail term="Email"><ContactLink href={`mailto:${encodeURIComponent(enrollment.parentEmail)}`}>{enrollment.parentEmail}</ContactLink></Detail>
+              <Detail term="Email"><ContactLink href={`mailto:${encodeURIComponent(enrollment.parentEmail).replace('%40', '@')}`}>{enrollment.parentEmail}</ContactLink></Detail>
               <Detail term="Emergency contact">{enrollment.emergencyContact}</Detail>
             </Group>
             <Group title="Record">

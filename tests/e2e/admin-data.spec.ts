@@ -2,10 +2,12 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_ID, auditFor, createFixture, db, removeFixture, signInAsAdmin, type Fixture } from './helpers/adminData';
 
-// Changes site_settings: on a shared database, run it while holding the settings lock.
-test.describe.configure({ mode: 'serial' });
+// Other work may use the same local database. So this spec only turns on a switch that no public page reads, and
+// resets and checks only that one.
+const SWITCH = 'pii_jersey';
+const LABEL = 'Jersey numbers';
 
-const ALL_OFF = { pii_names: false, pii_age: false, pii_phone: false, pii_email: false, pii_jersey: false, pii_photos: false };
+test.describe.configure({ mode: 'serial' });
 
 let fixture: Fixture;
 let lastAuditId = 0;
@@ -16,8 +18,8 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  await db.from('site_settings').update(ALL_OFF).eq('id', 1);
-  await db.from('audit_log').delete().eq('target', 'site_settings').gt('id', lastAuditId);
+  await db.from('site_settings').update({ [SWITCH]: false }).eq('id', 1);
+  await db.from('audit_log').delete().eq('target', 'site_settings').not(`after->${SWITCH}`, 'is', null).gt('id', lastAuditId);
   if (fixture) await removeFixture(fixture);
 });
 
@@ -145,37 +147,38 @@ test.describe('as admin', () => {
   });
 
   test('a switch asks before turning on, turns off at once, and both are recorded', async ({ page }) => {
-    const stored = async () => (await db.from('site_settings').select('pii_names').eq('id', 1).single()).data?.pii_names;
+    const stored = async () => (await db.from('site_settings').select(SWITCH).eq('id', 1).single()).data?.[SWITCH];
     await page.goto('/admin/privacy');
-    const names = page.getByRole('switch', { name: 'Names' });
+    const jersey = page.getByRole('switch', { name: LABEL });
     await expect(page.getByRole('switch')).toHaveCount(6);
-    await expect(names).not.toBeChecked();
+    await expect(jersey).not.toBeChecked();
 
-    await names.click();
-    const dialog = page.getByRole('dialog', { name: 'Turn on names?' });
-    await expect(dialog).toContainText('This will show coach names publicly on the website');
+    await jersey.click();
+    const dialog = page.getByRole('dialog', { name: 'Turn on jersey numbers?' });
+    await expect(dialog).toContainText('This will show jersey numbers publicly on the website');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(names).not.toBeChecked();
+    await expect(jersey).not.toBeChecked();
     expect(await stored()).toBe(false);
 
-    await names.click();
+    await jersey.click();
     await dialog.getByRole('button', { name: 'Turn on' }).click();
-    await expect(names).toBeChecked();
-    await expect(page.getByText('Public now: Names.')).toBeVisible();
+    await expect(jersey).toBeChecked();
+    await expect(page.getByText(/^Public now: .*Jersey numbers/)).toBeVisible();
     expect(await stored()).toBe(true);
 
-    await names.click();
-    await expect(names).not.toBeChecked();
+    await jersey.click();
+    await expect(jersey).not.toBeChecked();
     await expect(dialog).toBeHidden();
     expect(await stored()).toBe(false);
 
-    const { data } = await db.from('audit_log').select('actor, action, before, after').eq('target', 'site_settings').gt('id', lastAuditId).order('id');
+    const { data } = await db.from('audit_log').select('actor, action, before, after').eq('target', 'site_settings')
+      .not(`after->${SWITCH}`, 'is', null).gt('id', lastAuditId).order('id');
     expect(data).toEqual([
-      { actor: ADMIN_ID, action: 'pii_switch', before: { pii_names: false }, after: { pii_names: true } },
-      { actor: ADMIN_ID, action: 'pii_switch', before: { pii_names: true }, after: { pii_names: false } },
+      { actor: ADMIN_ID, action: 'pii_switch', before: { [SWITCH]: false }, after: { [SWITCH]: true } },
+      { actor: ADMIN_ID, action: 'pii_switch', before: { [SWITCH]: true }, after: { [SWITCH]: false } },
     ]);
     await page.getByRole('link', { name: 'audit log' }).click();
-    await expect(page.getByRole('row').filter({ hasText: 'Turned on: Names' }).first()).toContainText('You');
+    await expect(page.getByRole('row').filter({ hasText: `Turned on: ${LABEL}` }).first()).toContainText('You');
   });
 
   test('every page passes the accessibility scan on a phone and a desktop', async ({ page }) => {
