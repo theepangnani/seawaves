@@ -10,6 +10,8 @@ export type Target = {
   detailsOf?: string;
   /** Must be on the page, so that an empty or failed page can't pass as a clean one. */
   shows?: string;
+  /** The same, for a page that is only checked this way when it is rendered per request. */
+  showsWhenLive?: RegExp;
 };
 type Recipe = Omit<Target, 'isPage'>[];
 
@@ -19,7 +21,7 @@ const MANIFEST = '.next/app-path-routes-manifest.json';
 // 404 when signed out. admin-programs.spec.ts and admin-data.spec.ts check that.
 const ADMIN_ONLY = ['/admin/(guarded)/', '/api/admin/'];
 
-// supabase/seed.sql. Archived programs and the draft look the same to the public: a 404.
+// supabase/seed.sql. The public gets a 404 for a draft.
 export const SEEDED_PROGRAMS = [
   { slug: 'u9-open', status: 200, shows: 'U9 Learn to Play' },
   { slug: 'u13-closed', status: 200, shows: 'U13 Development Squad' },
@@ -30,6 +32,8 @@ const eachProgram = (suffix: string): Recipe =>
 
 /** Routes that need more than "request it and expect a 200". */
 const RECIPES: Record<string, Recipe> = {
+  // Home lists open programs once it reads the database. Any link to one will do: which ones fit depends on their dates.
+  '/': [{ path: '/', status: 200, showsWhenLive: /"\/programs\/[a-z0-9-]+\\?"/ }],
   '/_global-error': [], // The built-in error page. It has no address of its own.
   '/_not-found': [{ path: '/no-such-page', status: 404 }],
   '/styleguide': [{ path: '/styleguide', status: 404 }],

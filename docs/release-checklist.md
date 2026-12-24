@@ -8,7 +8,10 @@ Run it on production after every deploy, and before the first link is shared on 
 
 - [ ] CI is green on the commit being deployed, including the leak gate (`tests/e2e/pii-leak.spec.ts`). It checks every public page against a local database. It does not check production, which is what the rest of this list is for.
 - [ ] `supabase/seed.sql` was **not** run on production. It creates an admin with a published password.
-- [ ] Supabase > Authentication: public sign-ups are off, and `SITE/auth/callback` is an allowed redirect address.
+- [ ] Supabase > Authentication: public sign-ups are **off**, and `SITE/auth/callback` is in the allowed redirect addresses.
+- [ ] In Vercel, `SITE_URL` is the real `https://` address. Sign-in cookies are limited to secure connections only when it starts with `https:`, and the links in emails and previews are built from it.
+- [ ] The privacy page has no `[Placeholder: ...]` left: the club's legal name, how long questions are kept, and the privacy contact.
+- [ ] No page says "Photo to come", unless the owner accepts that.
 
 ## 2. Personal data in the page source
 

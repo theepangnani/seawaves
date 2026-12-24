@@ -67,7 +67,7 @@ const inlinePayload = (html: string) =>
   [...html.matchAll(/self\.__next_f\.push\((\[.*?\])\)<\/script>/gs)].map((match) => JSON.parse(match[1])[1] ?? '').join('');
 
 /** Requests one address in every form a visitor can get it, and returns each part under its own name. */
-async function read(request: APIRequestContext, { path, status, isPage, shows = '' }: Target) {
+async function read(request: APIRequestContext, { path, status, isPage, shows = '', showsWhenLive }: Target) {
   const parts: Record<string, string> = {};
   let cacheControl = '';
   for (const [as, headers] of Object.entries(isPage ? { browser: undefined, Facebook: FACEBOOK } : { browser: undefined })) {
@@ -78,6 +78,7 @@ async function read(request: APIRequestContext, { path, status, isPage, shows = 
     cacheControl = response.headers()['cache-control'] ?? '';
     if (!isPage) continue;
     expect(body, `${path} for ${as}`).toContain(shows);
+    if (showsWhenLive && cacheControl.includes('no-store')) expect(body, `${path} for ${as}`).toMatch(showsWhenLive);
     parts[`__next_f payload for ${as}`] = inlinePayload(body);
     expect(parts[`__next_f payload for ${as}`], `${path}: no inline payload found, so it was not checked`).not.toBe('');
   }
@@ -91,8 +92,8 @@ async function read(request: APIRequestContext, { path, status, isPage, shows = 
   return { parts, cacheControl };
 }
 
-// "-exclusive-" keeps this file from running next to any other spec: programs.spec.ts and admin-data.spec.ts
-// flip switches in the same database, and other specs look at the pages while names are on here.
+// "-exclusive-": never next to another spec, whatever `workers` is. programs.spec.ts and admin-data.spec.ts flip
+// switches in the same database, and other specs look at the pages while names are on here.
 test.describe('personal data', { lock: '-exclusive-' }, () => {
   test.describe.configure({ timeout: 180_000 });
 
