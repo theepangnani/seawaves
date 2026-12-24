@@ -44,8 +44,10 @@ test('the dashboard counts places and waitlists, and the menu reaches the audit 
 
 test('a waitlisted child outside the birth years is under Check age, and a failed committee email shows', async ({ page, context, baseURL }) => {
   await signInAsAdmin(context, baseURL!);
-  await db.from('enrollments').update({ age_flag: true, notify_error: 'committee:resend_500' }).eq('id', fixture!.waiting.id).throwOnError();
-  await db.from('inquiries').update({ notify_error: 'committee:resend_500' }).eq('id', fixture!.inquiry.id).throwOnError();
+  await db.from('enrollments').update({ age_flag: true, committee_notified_at: null }).eq('id', fixture!.waiting.id).throwOnError();
+  await db.from('inquiries').update({ committee_notified_at: null }).eq('id', fixture!.inquiry.id).throwOnError();
+  await db.from('enrollments').update({ committee_notified_at: new Date().toISOString() })
+    .eq('program_id', fixture!.program.id).neq('id', fixture!.waiting.id).throwOnError();
 
   await page.goto(`/admin/enrollments?program=${fixture!.program.id}&status=flagged`);
   const row = page.getByRole('row').filter({ hasText: 'ZZLEAK_TWO' });
@@ -54,6 +56,9 @@ test('a waitlisted child outside the birth years is under Check age, and a faile
   await expect(row).toContainText('Committee not emailed');
   await expect(page.getByText('ZZLEAK_ONE')).toHaveCount(0);
   expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+
+  await page.goto(`/admin/enrollments?program=${fixture!.program.id}`);
+  await expect(page.getByRole('row').filter({ hasText: 'ZZLEAK_ONE' })).not.toContainText('Committee not emailed');
 
   await page.goto('/admin/inquiries');
   await expect(page.getByRole('listitem').filter({ hasText: fixture!.inquiry.name })).toContainText('Committee not emailed');

@@ -18,7 +18,7 @@ const MEMBER = `s2-member-${run}@example.test`;
 const STRANGER = `s2-stranger-${run}@example.test`;
 const COACH = 'ZZLEAK_S2_COACH';
 /** A real, plain PNG of that size. */
-function png(width: number, height: number): Buffer {
+function png(width: number, height: number, text?: string): Buffer {
   const chunk = (type: string, data: Buffer) => {
     const body = Buffer.concat([Buffer.from(type), data]);
     const [length, crc] = [Buffer.alloc(4), Buffer.alloc(4)];
@@ -32,10 +32,11 @@ function png(width: number, height: number): Buffer {
   header[8] = 8; // bits per pixel, greyscale
   return Buffer.concat([
     Buffer.from('89504e470d0a1a0a', 'hex'),
-    chunk('IHDR', header), chunk('IDAT', deflateSync(Buffer.alloc((width + 1) * height))), chunk('IEND', Buffer.alloc(0)),
+    chunk('IHDR', header), ...(text ? [chunk('tEXt', Buffer.from(`Comment\0${text}`))] : []), chunk('IDAT', deflateSync(Buffer.alloc((width + 1) * height))), chunk('IEND', Buffer.alloc(0)),
   ]);
 }
 const PNG = png(1200, 630);
+const PNG_WITH_LOCATION = png(1200, 630, 'ZZLEAK_GPS');
 
 const db = createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 const userIds: string[] = [];
@@ -424,15 +425,19 @@ test.describe('programs', () => {
     await expect.poll(() => inBucket(unsaved)).toBe(0);
 
     // A good one is stored, public, and gone from the bucket once it is replaced.
-    await cover.setInputFiles({ name: 'ok.png', mimeType: 'image/png', buffer: PNG });
+    await cover.setInputFiles({ name: 'ok.png', mimeType: 'image/png', buffer: PNG_WITH_LOCATION });
     await expect(page.getByRole('img', { name: 'The program’s cover' })).toBeVisible();
     await page.getByRole('button', { name: 'Save draft' }).click();
     await expect(page.getByText('Draft saved')).toBeVisible();
     const path = (await program(slug)).cover_path;
-    expect(path).toMatch(/^covers\/[\w-]{36}\.png$/);
+    expect(path).toMatch(/^covers\/[\w-]{36}\.jpg$/);
     const stored = async () => (await db.storage.from('program-covers').list('covers', { search: path.slice(7) })).data?.length;
     expect(await stored()).toBe(1);
-    expect((await fetch(`${SUPABASE_URL}/storage/v1/object/public/program-covers/${path}`)).headers.get('content-type')).toBe('image/png');
+    const published = await fetch(`${SUPABASE_URL}/storage/v1/object/public/program-covers/${path}`);
+    expect(published.headers.get('content-type')).toBe('image/jpeg');
+    // Redrawn before it left the browser, so nothing the camera wrote into the file is published.
+    expect(PNG_WITH_LOCATION.includes('ZZLEAK_GPS')).toBe(true);
+    expect(Buffer.from(await published.arrayBuffer()).includes('ZZLEAK_GPS')).toBe(false);
     await page.getByRole('button', { name: 'Remove cover image' }).click();
     await page.getByRole('button', { name: 'Save draft' }).click();
     await expect.poll(async () => (await program(slug)).cover_path).toBeNull();

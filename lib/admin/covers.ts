@@ -41,7 +41,10 @@ export async function discardUnusedCover(path: string): Promise<void> {
   if (await isUsableCover(path, null)) await deleteCover(path);
 }
 
-/** The bucket is public, so a replaced photo must not stay reachable. Best effort: the save already happened. */
+/**
+ * The bucket is public, so a replaced photo must not stay reachable. A browser or the CDN may keep it for the
+ * minute set in CoverField. Best effort: the save already happened.
+ */
 export async function deleteCover(path: string): Promise<void> {
   const supabase = await createSessionClient();
   const { error } = await supabase.storage.from(COVER_BUCKET).remove([path]);

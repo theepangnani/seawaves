@@ -9,6 +9,8 @@ Run it on production after every deploy, and before the first link is shared on 
 - [ ] CI is green on the commit being deployed, including the leak gate (`tests/e2e/pii-leak.spec.ts`). It checks every public page against a local database. It does not check production, which is what the rest of this list is for.
 - [ ] `supabase/seed.sql` was **not** run on production. It creates an admin with a published password.
 - [ ] Supabase > Authentication: public sign-ups are **off**, and `SITE/auth/callback` is in the allowed redirect addresses.
+- [ ] Supabase > Authentication > SMTP: the club's own email service is set up. Supabase's built-in one sends only a few emails an hour, and only to project members.
+- [ ] Nothing sits in front of Vercel (for example a Cloudflare proxy). The limit on repeated form submissions trusts the visitor address that Vercel passes on.
 - [ ] In Vercel, `SITE_URL` is the real `https://` address. Sign-in cookies are limited to secure connections only when it starts with `https:`, and the links in emails and previews are built from it.
 - [ ] The privacy page has no `[Placeholder: ...]` left: the club's legal name, how long questions are kept, and the privacy contact.
 - [ ] No page says "Photo to come", unless the owner accepts that.
@@ -32,6 +34,12 @@ Run it on production after every deploy, and before the first link is shared on 
   curl -s -o /dev/null -w '%{http_code}\n' SITE/api/admin/enrollments.csv
   ```
 
+- [ ] The database refuses enrollments to the public key. This prints 401, not 200:
+
+  ```bash
+  curl -s -o /dev/null -w '%{http_code}\n' '<SUPABASE_URL>/rest/v1/enrollments?select=id' -H 'apikey: <anon key>'
+  ```
+
 Turning **Names** on is the owner's decision, with the coaches' agreement. After turning it off again, reload the program page once: the names are gone at once. Search engines and Facebook may keep an older copy for a while.
 
 ## 3. Facebook preview
@@ -48,6 +56,7 @@ The site signs admins in with an emailed link and has no second step of its own 
 
 - [ ] Two-factor is on for the admin's **email account**, and for the Supabase, Vercel, GitHub, Resend and domain registrar accounts.
 - [ ] Recovery codes are stored somewhere other than that email account.
+- [ ] Sign in from start to finish with the real admin mailbox, **before** opening enrollment. If the link says it was already used, the mail service opened it first to scan it: ask for an exception, or use another mailbox.
 - [ ] The `admins` table lists only people who should be there today.
 - [ ] A sign-in link works once. Opening the same link again does not sign in.
 - [ ] After "Sign out", `/admin` answers 404.
@@ -65,3 +74,11 @@ The site signs admins in with an emailed link and has no second step of its own 
 
 - [ ] Delete the test enrollment in `/admin/enrollments`. The test question can only be deleted in the Supabase table editor (`inquiries`).
 - [ ] All six switches are still off, unless the owner decided otherwise.
+
+## 7. Looking after the site
+
+Not part of a deploy. Do these when they come up.
+
+- **An admin leaves:** in Supabase > Authentication > Users, delete that person. Their admin access goes with them. The audit log and answered questions stay, without their name.
+- **A parent asks for deletion:** delete the enrollment in `/admin/enrollments`. A question from the contact page can only be deleted in the Supabase table editor (`inquiries`). Then delete the emails about it from the committee's mailbox, and any list a coach was given.
+- **Once a year:** delete enrollments of programs that ended more than 2 years ago, and their emails. The privacy page promises this, and the site does not do it by itself.

@@ -410,7 +410,7 @@ TEST WALK-THROUGH (read-only, any time after deploy; can also run against the pr
 8. **Merge stream PRs into `integrate/sw-r1`** after review. Stream sessions don't merge their own PRs; you say "merge" per PR.
 9. **Approve the master merge** of the integration PR.
 10. **Approve the production deploy** (separate from the merge) and the production `supabase db push`.
-11. **Create the production admin:** invite yourself in the Supabase dashboard, then `insert into admins(user_id) values ('<uuid>');`. Enable MFA.
+11. **Create the production admin:** invite yourself in the Supabase dashboard, then `insert into admins(user_id) values ('<uuid>');`. Turn on two-step verification for the **mailbox** that receives the sign-in links: whoever can read it can sign in. MFA in Supabase does not protect this sign-in.
 12. **Data check:** confirm all six personal-data switches are **off** in production admin before sharing anything.
 13. **Facebook:** share the first program after the Sharing Debugger shows the correct preview.
 

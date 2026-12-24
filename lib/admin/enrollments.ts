@@ -1,7 +1,7 @@
 import 'server-only';
 import { createSessionClient } from '@/lib/db/session';
 import { allRows, batches, pageOf, rows, type Page } from './query';
-import { committeeMissed, PLACE_STATUSES, type EnrollmentStatus, type Places } from './shared';
+import { PLACE_STATUSES, type EnrollmentStatus, type Places } from './shared';
 
 // Everything here reads as the signed-in admin, so the database checks is_admin() again on every row.
 // Callers still start with requireAdmin().
@@ -37,15 +37,15 @@ export type EnrollmentListItem = {
   id: string; child: string; program: string; status: EnrollmentStatus; createdAt: string;
   /** On the waitlist with a birth year outside the range. The status can't say both. */
   checkAge: boolean;
-  /** The committee's email failed, so nobody but this list knows. */
+  /** No committee email is recorded as sent, so perhaps nobody but this list knows. */
   notEmailed: boolean;
 };
 
 export async function listEnrollments(filter: { program?: string; status?: EnrollmentStatus; page: number }): Promise<Page<EnrollmentListItem>> {
   const db = await createSessionClient();
-  type Row = { id: string; child_first: string; child_last: string; status: EnrollmentStatus; age_flag: boolean; notify_error: string | null; created_at: string; programs: { title: string } };
+  type Row = { id: string; child_first: string; child_last: string; status: EnrollmentStatus; age_flag: boolean; committee_notified_at: string | null; created_at: string; programs: { title: string } };
   const result = await pageOf<Row>(filter.page, (from, to) => {
-    let query = db.from('enrollments').select('id, child_first, child_last, status, age_flag, notify_error, created_at, programs(title)', { count: 'exact' });
+    let query = db.from('enrollments').select('id, child_first, child_last, status, age_flag, committee_notified_at, created_at, programs(title)', { count: 'exact' });
     if (filter.program) query = query.eq('program_id', filter.program);
     // A full program puts a child on the waitlist whatever their age, so those need checking too.
     if (filter.status === 'flagged') query = query.or('status.eq.flagged,and(status.eq.waitlist,age_flag.is.true)');
@@ -61,7 +61,7 @@ export async function listEnrollments(filter: { program?: string; status?: Enrol
       status: row.status,
       createdAt: row.created_at,
       checkAge: row.status === 'waitlist' && row.age_flag,
-      notEmailed: committeeMissed(row.notify_error),
+      notEmailed: row.committee_notified_at === null,
     })),
   };
 }

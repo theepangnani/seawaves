@@ -37,6 +37,7 @@ export function DeleteEnrollment({ id }: { id: string }) {
         }
       >
         <p>This removes the child&apos;s and parent&apos;s details, medical notes and consent record for good. It can&apos;t be undone.</p>
+        <p className="mt-3">The email about this enrollment is not removed. Delete it from the committee&apos;s mailbox too.</p>
       </Dialog>
     </section>
   );

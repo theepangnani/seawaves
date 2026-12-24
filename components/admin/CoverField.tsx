@@ -6,9 +6,10 @@ import { discardCover, uploadCover } from '@/app/admin/(guarded)/programs/action
 import { Button } from '@/components/ui/Button';
 import { Field, Input } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/icons';
-import { COVER_TYPES, coverProblem, coverTooSmall, coverUrl } from '@/lib/forms/coverRules';
+import { COVER_TYPES, coverProblem, coverSize, coverTooSmall, coverUrl } from '@/lib/forms/coverRules';
 
 const FAILED = 'The image was not uploaded. Try again.';
+const NOT_AN_IMAGE = 'This file could not be opened as an image. Choose another one.';
 
 type CoverFieldProps = {
   path: string | null;
@@ -29,8 +30,7 @@ export function CoverField({ path, saved, error, uploading, onUploading, onChang
     if (!file) return;
     setProblem(null);
     onChange(path); // clears an error left by the last save
-    const refused = coverProblem(file) ?? (await sizeProblem(file)) ?? (await upload(file));
-    if (refused) setProblem(refused);
+    setProblem(coverProblem(file) ?? (await prepareAndUpload(file)));
     // Lets the same file be chosen again after a failure.
     input.value = '';
   }
@@ -40,14 +40,17 @@ export function CoverField({ path, saved, error, uploading, onUploading, onChang
     if (path && path !== saved) discardCover(path).catch(() => {});
   }
 
-  async function upload(file: File): Promise<string | null> {
+  /** The message to show, or null when the image is stored. */
+  async function prepareAndUpload(original: File): Promise<string | null> {
     onUploading(true);
     try {
+      const file = await redraw(original);
+      if (typeof file === 'string') return file;
       const issued = await uploadCover({ type: file.type, size: file.size });
       if (!issued.ok) return issued.message;
       const response = await fetch(issued.uploadUrl, {
         method: 'PUT',
-        headers: { 'content-type': file.type, 'cache-control': 'max-age=3600' },
+        headers: { 'content-type': file.type, 'cache-control': 'max-age=60' },
         body: file,
       });
       if (!response.ok) return FAILED;
@@ -84,7 +87,7 @@ export function CoverField({ path, saved, error, uploading, onUploading, onChang
       {path && !uploading && (
         <div className="grid justify-items-start gap-3">
           <div className="relative aspect-[1200/630] w-full overflow-hidden rounded-md border border-line bg-tint">
-            <Image key={path} src={coverUrl(path)} alt="The program’s cover" fill sizes="36rem" className="object-cover" />
+            <Image key={path} src={coverUrl(path)} alt="The program’s cover" fill unoptimized className="object-cover" />
           </div>
           <Button variant="secondary" onClick={() => { setProblem(null); discard(); onChange(null); }}>Remove cover image</Button>
         </div>
@@ -93,14 +96,25 @@ export function CoverField({ path, saved, error, uploading, onUploading, onChang
   );
 }
 
-/** Opens the image, so a file that only looks like one by its name is refused too. */
-async function sizeProblem(file: File): Promise<string | null> {
+/**
+ * A new JPEG drawn from the image's pixels, or the message to show. A photo's file can say where and when it was
+ * taken; the new one holds only the picture. A file that only looks like an image by its name is refused.
+ */
+async function redraw(original: File): Promise<Blob | string> {
+  const image = await createImageBitmap(original).catch(() => null);
+  if (!image) return NOT_AN_IMAGE;
   try {
-    const image = await createImageBitmap(file);
-    const problem = coverTooSmall(image);
+    const tooSmall = coverTooSmall(image);
+    if (tooSmall) return tooSmall;
+    const canvas = Object.assign(document.createElement('canvas'), coverSize(image));
+    const context = canvas.getContext('2d');
+    if (!context) return FAILED;
+    context.fillStyle = 'white'; // JPEG has no transparency.
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const file = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.85));
+    return file ? coverProblem(file) ?? file : FAILED;
+  } finally {
     image.close();
-    return problem;
-  } catch {
-    return 'This file could not be opened as an image. Choose another one.';
   }
 }
