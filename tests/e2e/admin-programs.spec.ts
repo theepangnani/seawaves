@@ -49,6 +49,7 @@ const messagesTo = async (email: string): Promise<{ ID: string }[]> =>
 
 /** Asks for a link and returns the one that arrives, never an earlier one. */
 async function newLink(page: Page, email: string): Promise<string> {
+  await new Promise((done) => setTimeout(done, 1500)); // Auth skips a second email within a second.
   const before = new Set((await messagesTo(email)).map(({ ID }) => ID));
   await askForLink(page, email);
   let id = '';
@@ -135,6 +136,7 @@ test.describe('sign-in', () => {
   });
 
   test('the answer is the same for an admin and a stranger, and no user is created', async ({ browser }) => {
+    const mailed = (await messagesTo(ADMIN)).length;
     const seen: { status: number; text: string; cookies: string[] }[] = [];
     for (const email of [ADMIN, STRANGER]) {
       const context = await visitor(browser);
@@ -152,6 +154,7 @@ test.describe('sign-in', () => {
     // The per-request part of a verifier cookie's name is random.
     const stable = (s: (typeof seen)[number]) => ({ ...s, cookies: s.cookies.map((c) => c.replace(/-flow-[\w-]+-code/, '-flow-ID-code')) });
     expect(stable(seen[1])).toEqual(stable(seen[0]));
+    await expect.poll(async () => (await messagesTo(ADMIN)).length).toBe(mailed + 1);
     expect(await messagesTo(STRANGER)).toEqual([]);
     const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
     expect(data.users.some(({ email }) => email === STRANGER)).toBe(false);
@@ -229,7 +232,7 @@ test.describe('sign-in', () => {
 test.describe('programs', () => {
   test.use({ storageState: async ({}, provide) => provide(session) });
 
-  test('create, publish, edit, close, reopen, archive and restore', async ({ page }) => {
+  test('create, publish, edit, close, reopen, archive and restore', async ({ page, context }) => {
     const slug = `s2-summer-${run}`;
     await page.goto('/admin/programs');
     await page.getByRole('link', { name: 'Create program' }).click();
@@ -259,7 +262,7 @@ test.describe('programs', () => {
     }).then((r) => r.json());
     expect(await publicRead()).toEqual([]);
 
-    // Publishing saves what is on the screen first. The public page itself is asserted at integration (S3).
+    // Publishing saves what is on the screen first.
     await page.getByLabel('Price').fill('Free');
     await page.getByRole('button', { name: 'Publish' }).click();
     await dismissed(page, 'Program published');
@@ -268,6 +271,11 @@ test.describe('programs', () => {
     expect(open).toMatchObject({ status: 'open', price_text: 'Free' });
     expect(Date.parse(open.updated_at)).toBeGreaterThan(Date.parse(draft.updated_at));
     expect(await publicRead()).toEqual([{ slug }]);
+    const publicPage = await context.newPage();
+    expect((await publicPage.goto(`/programs/${slug}`))?.status()).toBe(200);
+    await expect(publicPage.getByRole('heading', { level: 1 })).toHaveText(`S2 Summer ${run}`);
+    await expect(publicPage.getByText('Small-sided games.')).toBeVisible();
+    await expect(publicPage.getByText(/July 1, 2027/)).toBeVisible();
 
     await page.getByRole('button', { name: 'Close enrollment' }).click();
     await dismissed(page, 'Enrollment closed');
@@ -285,12 +293,17 @@ test.describe('programs', () => {
     await dismissed(page, 'Program archived');
     await expect.poll(async () => (await program(slug)).status).toBe('archived');
     expect(await publicRead()).toEqual([]);
+    expect((await publicPage.goto(`/programs/${slug}`))?.status()).toBe(404);
     await page.getByRole('button', { name: 'Move to drafts' }).click();
     await expect.poll(async () => (await program(slug)).status).toBe('draft');
 
     const log = await auditOf(draft.id);
     expect(log.map(({ action }) => action)).toEqual([
-      'program_create', 'program_update', 'program_status', 'program_status', 'program_status', 'program_status', 'program_status',
+      'program_create',
+      'program_update', 'program_status', // publish: saves, then opens
+      'program_status', // close
+      'program_update', 'program_status', // reopen
+      'program_status', 'program_status', // archive, back to drafts
     ]);
     expect(log.every(({ actor }) => actor === userIds[0])).toBe(true);
     expect(JSON.stringify(log)).not.toContain('ZZLEAK');
