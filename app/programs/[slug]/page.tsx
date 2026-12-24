@@ -86,7 +86,7 @@ export default async function ProgramPage({ params }: PageProps<'/programs/[slug
                 width={1200}
                 height={630}
                 preload
-                sizes="(min-width: 64rem) 33rem, 100vw"
+                unoptimized
                 className="aspect-2/1 w-full rounded-lg object-cover"
               />
             ) : (

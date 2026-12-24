@@ -46,7 +46,7 @@ export function ProgramCard({ program, headingLevel = 2 }: { program: PublicProg
             alt=""
             width={1200}
             height={630}
-            sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 50vw, 100vw"
+            unoptimized
             className="aspect-5/2 w-full object-cover"
           />
         ) : (

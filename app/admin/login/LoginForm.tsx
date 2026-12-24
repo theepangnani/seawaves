@@ -32,6 +32,7 @@ export function LoginForm({ linkFailed }: { linkFailed: boolean }) {
           If <strong className="break-words">{state.email}</strong> belongs to an admin, a sign-in link is on its way.
           Open it in this browser within an hour. Only the newest link works, and only once.
         </p>
+        <p className="text-ink-muted">No email? Check your spam folder. Wait a minute before asking for another link.</p>
         <p><a href="/admin/login" className="font-semibold text-link underline hover:text-link-hover">Use a different email</a></p>
       </div>
     );

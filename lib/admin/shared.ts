@@ -27,9 +27,6 @@ export const filledAfter = (filled: number, from: EnrollmentStatus, to: Enrollme
 /** What an admin action reports back. `warn`: it worked, but the message must not be missed. */
 export type ActionResult = { ok: boolean; message: string; warn?: boolean };
 
-/** Whether the committee's email about this row failed. Codes come from lib/email/notify.ts. */
-export const committeeMissed = (notifyError: string | null) => notifyError?.includes('committee:') ?? false;
-
 export const NOT_LOGGED = 'The audit log entry could not be written. Tell the website maintainer.';
 
 // Server actions and URLs take any value, whatever the types say.

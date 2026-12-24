@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { ALL_OFF } from '@/lib/pii/redact';
+import { ALL_OFF, redact } from '@/lib/pii/redact';
 import { getOpenPrograms, getProgramBySlug } from '@/lib/public/programs';
 
 type Result = { data?: unknown; count?: number | null; error: { code: string; message?: string } | null };
@@ -10,6 +10,7 @@ const { settings, results, queries } = vi.hoisted(() => ({
   queries: [] as { table: string; calls: [string, ...unknown[]][] }[],
 }));
 
+vi.mock('@/lib/pii/redact', { spy: true });
 vi.mock('@/lib/pii/settings', () => ({ getPiiSettings: settings }));
 vi.mock('@/lib/db/service', () => ({
   createServiceClient: () => ({
@@ -59,6 +60,18 @@ test('with pii_names on, coaches are included and only their names are read', as
   settings.mockResolvedValue({ ...ALL_OFF, pii_names: true });
   expect((await getProgramBySlug('u9'))?.coaches).toEqual(['ZZLEAK_COACH']);
   expect(queries.find((query) => query.table === 'program_coaches')?.calls).toContainEqual(['select', 'display_name']);
+});
+
+// The first lock hides a mistake in the second, so check what the second one is given.
+test('redact() gets the real switches on the program page, and all off in the list', async () => {
+  const real = { ...ALL_OFF, pii_age: true };
+  settings.mockResolvedValue(real);
+  await getProgramBySlug('u9');
+  expect(vi.mocked(redact).mock.lastCall?.[2]).toEqual(real);
+  settings.mockResolvedValue({ ...ALL_OFF, pii_names: true });
+  results.programs = { data: [ROW], error: null };
+  await getOpenPrograms();
+  expect(vi.mocked(redact).mock.lastCall?.[2]).toEqual(ALL_OFF);
 });
 
 test('the object holds exactly the public fields, never the id, the capacity or the count', async () => {

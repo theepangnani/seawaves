@@ -27,5 +27,11 @@ export const coverTooSmall = ({ width, height }: { width: number; height: number
     ? null
     : `This image is ${width} × ${height} pixels. Choose one of at least ${COVER_MIN.width} × ${COVER_MIN.height}.`;
 
+/** The smallest size with the same shape that still meets COVER_MIN. Never larger than the original. */
+export function coverSize({ width, height }: { width: number; height: number }): { width: number; height: number } {
+  const scale = Math.min(1, Math.max(COVER_MIN.width / width, COVER_MIN.height / height));
+  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
+
 export const coverUrl = (path: string) =>
   `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${COVER_BUCKET}/${path}`;
