@@ -1,8 +1,8 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Card, CARD_LINK } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Section } from '@/components/ui/Section';
+import { adminTitle } from '@/lib/admin/title';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 
 const AREAS = [
@@ -12,10 +12,7 @@ const AREAS = [
   { href: '/admin/privacy', title: 'Privacy', text: 'Choose what the public website may show about people.' },
 ] as const;
 
-export async function generateMetadata(): Promise<Metadata> {
-  await requireAdmin();
-  return { title: 'Dashboard' };
-}
+export const generateMetadata = adminTitle('Dashboard');
 
 export default async function DashboardPage() {
   await requireAdmin();

@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { ProgramForm } from '@/components/admin/ProgramForm';
@@ -6,13 +5,11 @@ import { StatusBadge } from '@/components/ui/Badge';
 import { ButtonLink } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { getProgram } from '@/lib/admin/programs';
+import { adminTitle } from '@/lib/admin/title';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import type { ProgramStatus } from '@/lib/forms/programSchema';
 
-export async function generateMetadata(): Promise<Metadata> {
-  await requireAdmin();
-  return { title: 'Edit program' };
-}
+export const generateMetadata = adminTitle('Edit program');
 
 const VISIBILITY: Record<ProgramStatus, string> = {
   draft: 'Not on the website yet. Publish it when it is ready.',

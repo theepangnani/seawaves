@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { StatusBadge } from '@/components/ui/Badge';
@@ -7,13 +6,12 @@ import { CardSkeleton } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Section } from '@/components/ui/Section';
+import { Table, Td, Th } from '@/components/ui/Table';
 import { listPrograms, type AdminProgramSummary } from '@/lib/admin/programs';
+import { adminTitle } from '@/lib/admin/title';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 
-export async function generateMetadata(): Promise<Metadata> {
-  await requireAdmin();
-  return { title: 'Programs' };
-}
+export const generateMetadata = adminTitle('Programs');
 
 // No loading.tsx here: it would send the page's 200 before requireAdmin() can answer 404.
 // The Suspense below starts after the check.
@@ -52,43 +50,40 @@ async function ProgramList() {
     );
   }
   return (
-    <div className="overflow-hidden rounded-lg border border-line">
-      <table className="w-full text-left">
-        <caption className="sr-only">All programs</caption>
-        <thead className="bg-tint text-sm text-heading">
-          <tr>
-            <th scope="col" className="px-4 py-3">Program</th>
-            <th scope="col" className="hidden px-4 py-3 md:table-cell">Age group</th>
-            <th scope="col" className="hidden px-4 py-3 md:table-cell">Dates</th>
-            <th scope="col" className="hidden px-4 py-3 sm:table-cell">Enrolled</th>
-            <th scope="col" className="hidden px-4 py-3 sm:table-cell">Waitlist</th>
-            <th scope="col" className="px-4 py-3">Status</th>
+    <Table label="Programs">
+      <thead>
+        <tr>
+          <Th>Program</Th>
+          <Th className="hidden md:table-cell">Age group</Th>
+          <Th className="hidden md:table-cell">Dates</Th>
+          <Th className="hidden sm:table-cell">Enrolled</Th>
+          <Th className="hidden sm:table-cell">Waitlist</Th>
+          <Th>Status</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {programs.map((program) => (
+          <tr key={program.id}>
+            <Td>
+              <Link
+                href={`/admin/programs/${program.id}/edit`}
+                className="inline-block py-1 font-semibold text-link underline hover:text-link-hover"
+              >
+                {program.title}
+              </Link>
+              {/* The hidden columns, for phones. */}
+              <span className="block text-sm text-ink-muted md:hidden">{program.ageGroup} · {dates(program)}</span>
+              <span className="block text-sm text-ink-muted sm:hidden">{places(program)} enrolled, {program.waitlist} on waitlist</span>
+            </Td>
+            <Td className="hidden md:table-cell"><span className="block py-1">{program.ageGroup}</span></Td>
+            <Td className="hidden md:table-cell"><span className="block py-1">{dates(program)}</span></Td>
+            <Td className="hidden tabular-nums sm:table-cell"><span className="block py-1">{places(program)}</span></Td>
+            <Td className="hidden tabular-nums sm:table-cell"><span className="block py-1">{program.waitlist}</span></Td>
+            <Td><span className="block py-1"><StatusBadge status={program.status} /></span></Td>
           </tr>
-        </thead>
-        <tbody>
-          {programs.map((program) => (
-            <tr key={program.id} className="border-t border-line align-top">
-              <th scope="row" className="px-4 py-2 font-normal">
-                <Link
-                  href={`/admin/programs/${program.id}/edit`}
-                  className="flex min-h-11 items-center font-semibold break-words text-link underline hover:text-link-hover"
-                >
-                  {program.title}
-                </Link>
-                {/* The hidden columns, for phones. */}
-                <span className="block pb-1 text-sm text-ink-muted md:hidden">{program.ageGroup} · {dates(program)}</span>
-                <span className="block pb-1 text-sm text-ink-muted sm:hidden">{places(program)} enrolled, {program.waitlist} on waitlist</span>
-              </th>
-              <td className="hidden px-4 py-4 md:table-cell">{program.ageGroup}</td>
-              <td className="hidden px-4 py-4 md:table-cell">{dates(program)}</td>
-              <td className="hidden px-4 py-4 tabular-nums sm:table-cell">{places(program)}</td>
-              <td className="hidden px-4 py-4 tabular-nums sm:table-cell">{program.waitlist}</td>
-              <td className="px-4 py-4"><StatusBadge status={program.status} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Table>
   );
 }
 

@@ -1,12 +1,9 @@
-import type { Metadata } from 'next';
 import { ProgramForm } from '@/components/admin/ProgramForm';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { adminTitle } from '@/lib/admin/title';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 
-export async function generateMetadata(): Promise<Metadata> {
-  await requireAdmin();
-  return { title: 'Create program' };
-}
+export const generateMetadata = adminTitle('Create program');
 
 export default async function NewProgramPage() {
   await requireAdmin();
