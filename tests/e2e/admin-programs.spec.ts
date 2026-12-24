@@ -216,6 +216,12 @@ test.describe('sign-in', () => {
     await context.close();
   });
 
+  test('scripts on a page cannot read the session cookie', async () => {
+    const tokens = session.cookies.filter(({ name }) => /auth-token(\.\d+)?$/.test(name));
+    expect(tokens.length).toBeGreaterThan(0);
+    for (const { name, httpOnly } of tokens) expect(httpOnly, name).toBe(true);
+  });
+
   test('sign out ends the session, and only a POST can do it', async ({ browser }) => {
     const context = await visitor(browser);
     const page = await context.newPage();

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { DashboardCounts } from '@/components/admin/DashboardCounts';
 import { Card, CARD_LINK } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Section } from '@/components/ui/Section';
@@ -20,7 +21,7 @@ export default async function DashboardPage() {
     <>
       <PageHeader title="Dashboard" intro="Manage the Seawaves Academy website." />
       <Section>
-        {/* Stream S5's DashboardCounts goes here at integration. */}
+        <DashboardCounts />
         <ul className="grid gap-4 sm:grid-cols-2">
           {AREAS.map(({ href, title, text }) => (
             <li key={href} className="grid">
