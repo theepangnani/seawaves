@@ -1,0 +1,52 @@
+import { Card } from '@/components/ui/Card';
+import { CtaBand } from '@/components/ui/CtaBand';
+import { Prose } from '@/components/ui/Prose';
+import { Seasons } from '@/components/ui/Seasons';
+import { Section } from '@/components/ui/Section';
+
+{/* COPY: pending owner approval */}
+
+<Section title="Our age groups">
+  <div className="grid gap-4 sm:grid-cols-3">
+    <Card>
+      <Prose>
+        ### Under 9 (U9)
+
+        - U9 rep team
+        - U9 development group
+      </Prose>
+    </Card>
+    <Card>
+      <Prose>
+        ### Under 13 (U13)
+
+        - U13 rep team
+        - U13 development group
+      </Prose>
+    </Card>
+    <Card>
+      <Prose>
+        ### Under 16 (U16)
+
+        - U16 rep team
+        - U16 development group
+      </Prose>
+    </Card>
+  </div>
+</Section>
+
+<Section title="From development to the rep team" surface="tint">
+  <Prose>
+    1. **Train in development.** Players practise to get better at every session.
+    2. **Try out for the rep team.** Players who are ready can try out every season.
+    3. **Play in the league.** Rep teams play in the league in Markham.
+  </Prose>
+</Section>
+
+<Section title="Our seasons" surface="navy">
+  <Seasons />
+</Section>
+
+<CtaBand title="Registration is open all year" href="/programs" action="See programs">
+  Find a program for your child.
+</CtaBand>

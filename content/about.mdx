@@ -1,0 +1,59 @@
+import { Card } from '@/components/ui/Card';
+import { CtaBand } from '@/components/ui/CtaBand';
+import { Prose } from '@/components/ui/Prose';
+import { Section } from '@/components/ui/Section';
+
+{/* COPY: pending owner approval */}
+
+<Section title="Who we are">
+  <Prose>
+    Seawaves Academy is a non-profit organization committed to unlocking the potential of every child. We work to give children access to quality soccer training and a safe place to play and be active.
+
+    We also provide resources that promote community awareness, education and health, in a safe and fun learning environment.
+  </Prose>
+</Section>
+
+<Section surface="tint">
+  <div className="grid gap-10 lg:grid-cols-2">
+    <Prose>
+      ## Our vision
+
+      A fun and safe soccer experience for all ages and abilities, and workshops that teach athletes day-to-day skills they can use as they grow older.
+    </Prose>
+    <Prose>
+      ## Our mission
+
+      To serve children of all ages in our community with programs, tools, education, training and governance. We promote a positive, inclusive culture and a safe environment, and we encourage soccer players of all ages and skill levels to develop.
+    </Prose>
+  </div>
+</Section>
+
+<Section title="The people behind Seawaves">
+  <div className="grid gap-4 sm:grid-cols-3">
+    <Card>
+      <Prose>
+        ### Coaches
+
+        Train our rep teams and development groups.
+      </Prose>
+    </Card>
+    <Card>
+      <Prose>
+        ### Volunteers
+
+        Help run the club and its events.
+      </Prose>
+    </Card>
+    <Card>
+      <Prose>
+        ### Sponsors
+
+        Support the club, past and present.
+      </Prose>
+    </Card>
+  </div>
+</Section>
+
+<CtaBand title="Registration is open all year" href="/programs" action="See programs">
+  Find a program for your child.
+</CtaBand>
