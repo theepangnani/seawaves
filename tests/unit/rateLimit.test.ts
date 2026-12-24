@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date('2026-12-28T10:09:00Z') });
   vi.stubEnv('IP_HASH_SALT', 'test-salt');
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  requestHeaders.current = new Headers({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1' });
+  requestHeaders.current = new Headers({ 'x-forwarded-for': '10.0.0.1, 203.0.113.7' });
   rpc.mockReset();
   fakeDatabase();
 });
@@ -52,12 +52,17 @@ test('sends the salted hash, never the address', async () => {
   expect(JSON.stringify(rpc.mock.calls)).not.toContain('203.0.113.7');
 });
 
-test("prefers Vercel's own header", async () => {
-  await enroll();
-  requestHeaders.current = new Headers({ 'x-vercel-forwarded-for': '198.51.100.1', 'x-forwarded-for': '203.0.113.7' });
-  await enroll();
-  const [first, second] = rpc.mock.calls.map(([, args]) => (args as Args).p_ip_hash);
-  expect(second).not.toBe(first);
+test("counts by the address the host's proxy adds, whatever the visitor sends in front of it", async () => {
+  const requests: Record<string, string>[] = [
+    { 'x-forwarded-for': '203.0.113.7' },
+    { 'x-forwarded-for': '198.51.100.1, 203.0.113.7' },
+    { 'x-real-ip': '203.0.113.7', 'x-forwarded-for': '198.51.100.2' },
+  ];
+  for (const headers of requests) {
+    requestHeaders.current = new Headers(headers);
+    await enroll();
+  }
+  expect(new Set(rpc.mock.calls.map(([, args]) => (args as Args).p_ip_hash)).size).toBe(1);
 });
 
 test.each([
