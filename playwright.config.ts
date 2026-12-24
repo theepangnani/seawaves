@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
+  // One spec file at a time: several of them flip the personal-data switches in the one site_settings row.
+  workers: 1,
   use: { baseURL: `http://127.0.0.1:${port}`, contextOptions: { reducedMotion: 'reduce' }, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
