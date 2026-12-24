@@ -85,13 +85,14 @@ test('the notice version comes from the server, whatever the form says', async (
 });
 
 test.each([
-  ['enrolled', false, 'status=enrolled'],
-  ['flagged', true, 'status=enrolled&age=1'],
-  ['waitlist', false, 'status=waitlist'],
-  ['waitlist', true, 'status=waitlist&age=1'],
-])('%s with age flag %s goes to ?%s', async (status, ageFlag, query) => {
+  ['enrolled', false, 'status=enrolled', 'Enrolled'],
+  ['flagged', true, 'status=enrolled&age=1', 'Enrolled, check age'],
+  ['waitlist', false, 'status=waitlist', 'Waitlist'],
+  ['waitlist', true, 'status=waitlist&age=1', 'Waitlist, check age'],
+])('%s with age flag %s goes to ?%s, and the committee reads "%s"', async (status, ageFlag, query, told) => {
   results.enroll = { data: { id: 'enrollment-1', status, age_flag: ageFlag }, error: null };
   await expect(enroll()).rejects.toThrow(new Error(`REDIRECT /programs/s4-unit/enroll/done?${query}`));
+  expect(emails()[0].text).toContain(`Status: ${told}\n`);
 });
 
 test.each([
@@ -131,7 +132,7 @@ test('medical notes never reach an email', async () => {
 
 test.each([
   ['ENROLL_CLOSED', 'P0001', 'Enrollment closed — contact us'],
-  ['ENROLL_DUPLICATE', '23505', 'This child is already enrolled'],
+  ['ENROLL_DUPLICATE', '23505', 'We may already have this enrollment. Contact us to check.'],
   ['ENROLL_INVALID', '22023', "We couldn't save your enrollment. Try again in a few minutes, or contact us."],
   ['duplicate key (child_first)=(ZZLEAK_FIRST)', 'XX000', "We couldn't save your enrollment. Try again in a few minutes, or contact us."],
 ])('%s is explained, keeps what was typed and is logged without it', async (message, code, text) => {

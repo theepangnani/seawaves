@@ -180,7 +180,7 @@ Atomic capacity, waitlist and duplicate handling. It is the only way to create a
 | Error message | Code | Meaning | Shown to the parent |
 |---|---|---|---|
 | `ENROLL_CLOSED` | `P0001` | program missing, not open, or past its deadline | "Enrollment closed — contact us" |
-| `ENROLL_DUPLICATE` | `23505` (`unique_violation`) | this child already has a live enrollment in this program | "This child is already enrolled" |
+| `ENROLL_DUPLICATE` | `23505` (`unique_violation`) | this child already has a live enrollment in this program | "We may already have this enrollment. Contact us to check." |
 | `ENROLL_INVALID` | `22023` | a required field is missing, blank or malformed | field errors from zod; this is only the backstop |
 
 The errors never contain the submitted values. Postgres's own duplicate message would include the child's name and birth date, and it ends up in logs.
@@ -272,7 +272,7 @@ export type PublicProgram = {
 ### 3.5 Email
 - Resend from `no-reply@<domain>`, with `reply-to` set to the committee address.
 - **Templates:**
-  - `committee-enrollment`: program, parent contact, child name and age, a medical flag (yes/no only, not the notes), and a link to the admin page.
+  - `committee-enrollment`: program, parent contact, child name and age, a medical flag (yes/no only, not the notes), the status (enrolled or waitlist, and whether to check the age), and a link to the admin page.
   - `parent-confirmation`: program details and the status (enrolled or waitlist).
   - `committee-inquiry`.
 - If the domain's DNS isn't ready, send from Resend's shared test domain to the committee only, and hold parent confirmations behind the env var `PARENT_EMAILS_ENABLED`.

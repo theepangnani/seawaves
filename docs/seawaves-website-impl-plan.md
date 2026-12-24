@@ -234,7 +234,7 @@
 **Work:**
 1. Enrollment form with every PRD SW-04 field, a hidden honeypot field, a required privacy checkbox (with the notice version) and per-child photo consent.
 2. `enrollAction`: honeypot check → `rateLimit('enroll', 5, 600)` → zod validation → `enroll` function → emails (committee: medical yes/no only; parent: only if `PARENT_EMAILS_ENABLED`) → write `*_notified_at` or `notify_error` → redirect to `/done?status=`.
-3. Error mapping: `ENROLL_CLOSED` → "Enrollment closed — contact us"; `unique_violation` → "This child is already enrolled"; age flag → a warning on the done page.
+3. Error mapping: `ENROLL_CLOSED` → "Enrollment closed — contact us"; `unique_violation` → "We may already have this enrollment. Contact us to check."; age flag → a warning on the done page.
 4. `InquiryForm` and `inquireAction`: same pattern; inquiry stored, committee emailed, "We'll contact you within 24 hours."
 
 **Tests:**
